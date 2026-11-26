@@ -99,12 +99,16 @@ attachmentRouter.patch("/:id", requireRole("EDITOR"), validateBody(attachmentUpd
 
 // Lecture du contenu texte d'un fichier éditable (.md, .txt, .fountain, ...)
 attachmentRouter.get("/content/:id", async (req: Request, res: Response) => {
-    const r = await readTextContent(req.params.id ?? "");
-    if (r === null) {
-        res.status(404).json({ success: false, error: "Contenu texte introuvable" });
-        return;
+    try {
+        const r = await readTextContent(req.params.id ?? "");
+        if (r === null) {
+            res.status(404).json({ success: false, error: "Contenu texte introuvable" });
+            return;
+        }
+        res.json({ success: true, data: r });
+    } catch (e) {
+        res.status(400).json({ success: false, error: (e as Error).message });
     }
-    res.json({ success: true, data: r });
 });
 
 // Écriture du contenu texte (quota vérifié si le fichier grossit)
@@ -120,15 +124,19 @@ attachmentRouter.put("/content/:id", requireRole("EDITOR"), validateBody(attachm
 });
 
 attachmentRouter.get("/download/:id", async (req: Request, res: Response) => {
-    const id = req.params.id ?? "";
-    const file = await readAttachmentFile(id); // déchiffre si le projet est chiffré
-    if (file === null) {
-        res.status(404).json({ success: false, error: "Fichier non trouvé" });
-        return;
+    try {
+        const id = req.params.id ?? "";
+        const file = await readAttachmentFile(id); // déchiffre si le projet est chiffré
+        if (file === null) {
+            res.status(404).json({ success: false, error: "Fichier non trouvé" });
+            return;
+        }
+        res.setHeader("Content-Type", file.mimeType !== "" ? file.mimeType : "application/octet-stream");
+        res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(file.fileName)}"`);
+        res.send(file.data);
+    } catch (e) {
+        res.status(400).json({ success: false, error: (e as Error).message });
     }
-    res.setHeader("Content-Type", file.mimeType !== "" ? file.mimeType : "application/octet-stream");
-    res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(file.fileName)}"`);
-    res.send(file.data);
 });
 
 attachmentRouter.delete("/:id", requireRole("EDITOR"), async (req: Request, res: Response) => {

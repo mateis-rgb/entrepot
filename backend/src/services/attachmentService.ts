@@ -227,7 +227,8 @@ export async function readTextContent(attachmentId: string): Promise<{ content: 
     const full = resolveDiskPath(att.filePath, key);
     if (full === null || !fs.existsSync(full)) return null;
     const raw = fs.readFileSync(full);
-    const content = (key !== null ? decryptBuffer(key, raw) : raw).toString("utf8");
+    // fichier vide (0 octet disque) = contenu vide, même chiffré
+    const content = raw.length === 0 ? "" : (key !== null ? decryptBuffer(key, raw) : raw).toString("utf8");
     return { content, fileName: att.fileName, mimeType: att.mimeType };
 }
 

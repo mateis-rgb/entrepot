@@ -76,7 +76,7 @@ export function encryptBuffer(dataKey: Buffer, data: Buffer): Buffer {
 
 export function decryptBuffer(dataKey: Buffer, raw: Buffer): Buffer {
     assert(dataKey.length === KEY_LEN, "decryptBuffer: clé invalide");
-    assert(raw.length > IV_LEN + TAG_LEN, "decryptBuffer: données invalides");
+    assert(raw.length >= IV_LEN + TAG_LEN, "decryptBuffer: données invalides"); // 28 octets = contenu vide chiffré, valide
     const iv = raw.subarray(0, IV_LEN);
     const tag = raw.subarray(IV_LEN, IV_LEN + TAG_LEN);
     const ct = raw.subarray(IV_LEN + TAG_LEN);
