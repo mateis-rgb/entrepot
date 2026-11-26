@@ -25,6 +25,7 @@ export interface ProjectFormState {
     tags: string;
     collaboratorIds: string[];
     quotaBytes: string;
+    allowGanttAnalysis: boolean;
 }
 
 function toForm(p: Project): ProjectFormState {
@@ -40,6 +41,7 @@ function toForm(p: Project): ProjectFormState {
         tags: p.tags.join(", "),
         collaboratorIds: [...p.collaboratorIds],
         quotaBytes: p.quotaBytes !== null ? String(Math.round(p.quotaBytes)) : "",
+        allowGanttAnalysis: p.allowGanttAnalysis,
     };
 }
 
@@ -56,6 +58,7 @@ function buildPayload(form: ProjectFormState): Record<string, unknown> {
         tags: form.tags.split(",").map((t) => t.trim()).filter((t) => t !== "").slice(0, 20),
         collaboratorIds: form.collaboratorIds,
         quotaBytes: form.quotaBytes === "" ? null : parseFloat(form.quotaBytes),
+        allowGanttAnalysis: form.allowGanttAnalysis,
     };
 }
 
@@ -78,6 +81,8 @@ export default function ProjectSettingsTab({ project, canEdit, isAdmin, onSaved 
 
     const set = (k: keyof ProjectFormState, v: string): void => setForm((f) => ({ ...f, [k]: v }));
 
+    const toggleGanttAnalysis = (): void => setForm((f) => ({ ...f, allowGanttAnalysis: !f.allowGanttAnalysis }));
+
     const toggleCollab = (uid: string): void => {
         setForm((f) => ({
             ...f,
@@ -98,6 +103,6 @@ export default function ProjectSettingsTab({ project, canEdit, isAdmin, onSaved 
     return (
         <ProjectSettingsView project={project} form={form} statuses={statuses} types={types} users={users}
             canEdit={canEdit} isAdmin={isAdmin} msg={msg} err={err}
-            onChange={set} onToggleCollab={toggleCollab} onSave={save} />
+            onChange={set} onToggleCollab={toggleCollab} onToggleGanttAnalysis={toggleGanttAnalysis} onSave={save} />
     );
 }

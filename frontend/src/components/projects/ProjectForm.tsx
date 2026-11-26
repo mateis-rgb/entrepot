@@ -22,12 +22,13 @@ function useTemplates(on: boolean): ProjectTemplate[] {
     return templates;
 }
 
-function buildProjectPayload(p: { name: string; description: string; client: string; type: string; templateId: string; encrypted: boolean }): Record<string, unknown> {
+function buildProjectPayload(p: { name: string; description: string; client: string; type: string; templateId: string; encrypted: boolean; allowGanttAnalysis: boolean }): Record<string, unknown> {
     return {
         name: p.name, description: p.description, client: p.client,
         status: "En étude", tags: [], type: p.type, collaboratorIds: [],
         templateId: p.templateId === "" ? null : p.templateId,
         encrypted: p.encrypted,
+        allowGanttAnalysis: p.allowGanttAnalysis,
     };
 }
 
@@ -63,6 +64,7 @@ export default function ProjectForm({ onCreated, onError }: Props): JSX.Element 
     const [type, setType] = useState("");
     const [templateId, setTemplateId] = useState("");
     const [encrypted, setEncrypted] = useState(false);
+    const [allowGanttAnalysis, setAllowGanttAnalysis] = useState(true);
     const [busy, setBusy] = useState(false);
     const typeOptions = useConfigLists()["project_types"] ?? [];
     const { enabled } = useModules();
@@ -73,7 +75,7 @@ export default function ProjectForm({ onCreated, onError }: Props): JSX.Element 
     const handleSubmit = async (e: FormEvent): Promise<void> => {
         e.preventDefault();
         setBusy(true);
-        const res = await api.post<Project>("/api/projects", buildProjectPayload({ name, description, client, type, templateId, encrypted }));
+        const res = await api.post<Project>("/api/projects", buildProjectPayload({ name, description, client, type, templateId, encrypted, allowGanttAnalysis }));
         setBusy(false);
         if (!res.success) { onError(res.error); return; }
         setName(""); setDescription(""); setClient(""); setType(""); setTemplateId(""); setEncrypted(false);
@@ -105,6 +107,10 @@ export default function ProjectForm({ onCreated, onError }: Props): JSX.Element 
             {templatesOn && <TemplatePicker templates={templates} value={templateId} onChange={setTemplateId} />}
             
 			<EncryptedField checked={encrypted} onChange={setEncrypted} />
+            <div className="span2">
+                <BrutalCheckbox checked={allowGanttAnalysis} onChange={setAllowGanttAnalysis} label={t("project.allowGanttAnalysis")} />
+                <p style={{ margin: "0 0 0 1.75rem", fontSize: "0.75rem", color: "var(--muted)" }}>{t("project.allowGanttAnalysisHint")}</p>
+            </div>
             
 			<button className="btn" type="submit" disabled={busy}>{busy ? t("common.creating") : t("projects.createProject")}</button>
         </form>

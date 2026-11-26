@@ -9,6 +9,7 @@ import { addTimeEntry, getProjectTimeEntries, getTotalHoursByProject } from "../
 import { getActivityLogs } from "../services/activityService";
 import { generateProjectPdf, ExportMode } from "../services/pdfService";
 import { applyTemplate } from "../services/templateService";
+import { buildSuggestedGantt, SuggestedMilestone } from "../services/ganttStatsService";
 import { getPrisma } from "../config/prisma";
 import { validateBody, validateQuery } from "../middleware/validation";
 import { requireAuth, requireRole } from "../middleware/auth";
@@ -51,7 +52,7 @@ projectRouter.post("/", requireRole("EDITOR"), validateBody(projectCreateSchema)
         name: string; description: string; status: string;
         startDate?: string | null; endDate?: string | null;
         budget?: number | null; client: string; tags: string[]; type: string;
-        quotaBytes?: number | null; encrypted?: boolean;
+        quotaBytes?: number | null; encrypted?: boolean; allowGanttAnalysis?: boolean;
         collaboratorIds: string[];
     };
     const project = await createProject({
@@ -66,6 +67,7 @@ projectRouter.post("/", requireRole("EDITOR"), validateBody(projectCreateSchema)
         type: body.type,
         quotaBytes: body.quotaBytes ?? null,
         encrypted: body.encrypted === true,
+        allowGanttAnalysis: body.allowGanttAnalysis ?? true,
         collaboratorIds: body.collaboratorIds,
     }, user.id);
     // Applique le template demandé (jalons + dossiers + collaborateurs)
@@ -188,4 +190,65 @@ projectRouter.get("/:id/activity", async (req: Request, res: Response) => {
     const id = req.params.id ?? "";
     const logs = await getActivityLogs(id, 200);
     res.json({ success: true, data: logs });
+});
+
+// --- Suggestion Gantt "basée sur les habitudes" : analyse PAR UTILISATEUR, insensible à la casse ---
+
+projectRouter.get("/:id/gantt-suggestion", requireModule("gantt"), async (req: Request, res: Response) => {
+    const id = requireDefined(req.params.id, "id");
+    const auth = requireDefined(req.authUser, "authUser");
+    const project = await getPrisma().project.findUnique({
+        where: { id },
+        select: { type: true, startDate: true, allowGanttAnalysis: true, ganttSuggestionSeen: true },
+    });
+    if (project === null) { res.status(404).json({ success: false, error: "Projet introuvable" }); return; }
+    if (!project.allowGanttAnalysis) {
+        res.json({ success: true, data: { allowed: false, seen: project.ganttSuggestionSeen, suggested: [] as SuggestedMilestone[] } });
+        return;
+    }
+    const start = (project.startDate ?? new Date()).toISOString();
+    const suggested = await buildSuggestedGantt(auth.id, project.type, start);
+    res.json({ success: true, data: { allowed: true, seen: project.ganttSuggestionSeen, suggested } });
+});
+
+projectRouter.post("/:id/gantt-suggestion/seen", requireModule("gantt"), async (req: Request, res: Response) => {
+    const id = requireDefined(req.params.id, "id");
+    await getPrisma().project.update({ where: { id }, data: { ganttSuggestionSeen: true } });
+    res.json({ success: true, data: { seen: true } });
+});
+
+const applySuggestionSchema = z.object({ startDate: z.string().min(8).max(24).optional() });
+
+const SUGGEST_COLORS = ["#ffd600", "#4d9fff", "#3ddc68", "#ff6b9d", "#b967ff", "#ff8c1a"];
+
+projectRouter.post("/:id/gantt-suggestion/apply", requireModule("gantt"), requireRole("EDITOR"), validateBody(applySuggestionSchema), async (req: Request, res: Response) => {
+    const id = requireDefined(req.params.id, "id");
+    const auth = requireDefined(req.authUser, "authUser");
+    const project = await getPrisma().project.findUnique({
+        where: { id },
+        select: { type: true, startDate: true, allowGanttAnalysis: true },
+    });
+    if (project === null) { res.status(404).json({ success: false, error: "Projet introuvable" }); return; }
+    if (!project.allowGanttAnalysis) { res.status(403).json({ success: false, error: "Analyse désactivée sur ce projet" }); return; }
+    const body = req.body as { startDate?: string };
+    const startISO = body.startDate ?? (project.startDate ?? new Date()).toISOString();
+    const suggested = await buildSuggestedGantt(auth.id, project.type, startISO);
+    const prisma = getPrisma();
+    const created = [];
+    const MAX_CREATE = 30; // borne R2
+    for (let i = 0; i < suggested.length && i < MAX_CREATE; i++) {
+        const sm = suggested[i] as SuggestedMilestone;
+        created.push(await prisma.milestone.create({
+            data: {
+                projectId: id,
+                name: sm.name,
+                startDate: new Date(sm.startDate),
+                endDate: new Date(sm.endDate),
+                color: SUGGEST_COLORS[i % SUGGEST_COLORS.length] as string,
+                description: "Suggéré d'après tes habitudes (" + sm.basedOn + " projets)",
+            },
+        }));
+    }
+    await prisma.project.update({ where: { id }, data: { ganttSuggestionSeen: true } });
+    res.json({ success: true, data: { created } });
 });

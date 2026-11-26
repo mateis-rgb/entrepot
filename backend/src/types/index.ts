@@ -21,6 +21,8 @@ export interface ProjectDTO {
     type: string;
     quotaBytes: number | null;
     encrypted: boolean; // drive chiffré at-rest (défini à la création uniquement)
+    allowGanttAnalysis: boolean; // analyse du gantt autorisée pour la prédiction
+    ganttSuggestionSeen: boolean; // suggestion basée sur les habitudes déjà proposée
     createdById: string;
     createdAt: Date;
     updatedAt: Date;

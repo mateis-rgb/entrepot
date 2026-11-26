@@ -75,6 +75,8 @@ model Project {
     timeEntries    TimeEntry[]
     milestones     Milestone[]
     comments       Comment[]
+    allowGanttAnalysis  Boolean @default(true)  // autorise l'analyse de ce gantt pour la prédiction (par utilisateur)
+    ganttSuggestionSeen Boolean @default(false) // la suggestion 'basée sur les habitudes' a déjà été proposée sur la page planning
 }
 
 model ProjectCollaborator {

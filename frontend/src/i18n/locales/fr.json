@@ -300,7 +300,9 @@
         "datesRequired": "Les deux dates sont requises.",
         "datesOrder": "La date de début doit être avant la fin.",
         "template": "Modèle",
-        "timeHours": "Heures"
+        "timeHours": "Heures",
+        "allowGanttAnalysis": "Autoriser l'analyse des Gantt pour la prédiction",
+        "allowGanttAnalysisHint": "Ce projet participe au calcul des durées moyennes utilisées pour suggérer un Gantt aux nouveaux projets (analyse par utilisateur, insensible à la casse)."
     },
     "stock": {
         "category": "Catégorie",
@@ -452,7 +454,13 @@
         },
         "milestoneName": "Nom du jalon",
         "color": "Couleur",
-        "noCurrent": "Aucune étape en cours"
+        "noCurrent": "Aucune étape en cours",
+        "suggestionTitle": "Gantt basé sur tes habitudes",
+        "suggestionSubtitle": "D'après tes projets passés, voici un planning type. Lecture seule : applique-le pour créer les jalons, ou ignore.",
+        "suggestionApply": "Appliquer ce Gantt",
+        "suggestionIgnore": "Ignorer",
+        "suggestionBasedOn": "basé sur",
+        "suggestionProjects": "projet(s)"
     },
     "planning": {
         "title": "Planning global",

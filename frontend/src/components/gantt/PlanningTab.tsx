@@ -7,6 +7,8 @@ import PlanningView from "./PlanningView";
 import ConfirmModal from "../ui/ConfirmModal";
 import { useDatesModal } from "../../hooks/useDatesModal";
 import { useMilestoneActions } from "../../hooks/useMilestoneActions";
+import GanttSuggestionModal from "./GanttSuggestionModal";
+import { GanttSuggestion } from "../../types";
 
 interface Props {
     projectId: string;
@@ -23,6 +25,7 @@ export default function PlanningTab({ projectId, project, canEdit, onUpdated }: 
     const [creating, setCreating] = useState(false);
     const [editMode, setEditMode] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+    const [suggestion, setSuggestion] = useState<GanttSuggestion | null>(null);
 
     const hasDates = project.startDate !== null && project.endDate !== null;
     const datesModal = useDatesModal(hasDates);
@@ -33,6 +36,14 @@ export default function PlanningTab({ projectId, project, canEdit, onUpdated }: 
     };
 
     useEffect(load, [projectId]);
+
+    // Première arrivée sur la page planning : propose un gantt "basé sur les habitudes" (une seule fois)
+    useEffect(() => {
+        if (project.ganttSuggestionSeen) return;
+        api.get<GanttSuggestion>("/api/projects/" + projectId + "/gantt-suggestion").then((r) => {
+            if (r.success && r.data.allowed && !r.data.seen && r.data.suggested.length > 0) setSuggestion(r.data);
+        });
+    }, [projectId, project.ganttSuggestionSeen]);
 
     const selected = milestones.find((m) => m.id === selectedId) ?? null;
     const actions = useMilestoneActions(project, milestones, load);
@@ -62,6 +73,11 @@ export default function PlanningTab({ projectId, project, canEdit, onUpdated }: 
             onDatesSaved={() => { datesModal.closeDatesModal(); onUpdated(); load(); }}
             onCloseDatesModal={datesModal.closeDatesModal}
             onOpenDatesModal={datesModal.openDatesModal} />
+        {suggestion !== null && (
+            <GanttSuggestionModal projectId={projectId} suggestion={suggestion} canEdit={canEdit}
+                onClose={() => setSuggestion(null)}
+                onApplied={() => { setSuggestion(null); load(); onUpdated(); }} />
+        )}
         {pendingDelete !== null && (
             <ConfirmModal danger
                 title={`${t("gantt.deleteConfirm")} "${pendingDelete.name}" ?`}

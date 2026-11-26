@@ -300,7 +300,9 @@
         "datesRequired": "Both dates are required.",
         "datesOrder": "Start date must be before end date.",
         "template": "Template",
-        "timeHours": "Hours"
+        "timeHours": "Hours",
+        "allowGanttAnalysis": "Allow Gantt analysis for prediction",
+        "allowGanttAnalysisHint": "This project contributes to the average durations used to suggest a Gantt for new projects (per-user analysis, case-insensitive)."
     },
     "stock": {
         "category": "Category",
@@ -452,7 +454,13 @@
         },
         "milestoneName": "Milestone name",
         "color": "Color",
-        "noCurrent": "No current step"
+        "noCurrent": "No current step",
+        "suggestionTitle": "Gantt based on your habits",
+        "suggestionSubtitle": "From your past projects, here is a typical planning. Read-only: apply it to create the milestones, or ignore.",
+        "suggestionApply": "Apply this Gantt",
+        "suggestionIgnore": "Ignore",
+        "suggestionBasedOn": "based on",
+        "suggestionProjects": "project(s)"
     },
     "planning": {
         "title": "Global planning",

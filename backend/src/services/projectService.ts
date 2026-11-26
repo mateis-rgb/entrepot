@@ -17,6 +17,7 @@ interface ProjectCreateInput {
     type: string;
     quotaBytes: number | null;
     encrypted: boolean; // chiffrement at-rest du drive, fixé à la création uniquement
+    allowGanttAnalysis?: boolean; // analyse du gantt pour la prédiction (défaut true)
     collaboratorIds: string[];
 }
 
@@ -24,7 +25,8 @@ function toProjectDTO(
     p: {
         id: string; name: string; description: string; status: string;
         startDate: Date | null; endDate: Date | null; budget: number | null;
-        client: string; tags: string[]; type: string; quotaBytes: number | null; encrypted: boolean; createdById: string;
+        client: string; tags: string[]; type: string; quotaBytes: number | null; encrypted: boolean;
+        allowGanttAnalysis: boolean; ganttSuggestionSeen: boolean; createdById: string;
         createdAt: Date; updatedAt: Date;
         collaborators: { userId: string }[];
     }
@@ -42,6 +44,8 @@ function toProjectDTO(
         type: p.type,
         quotaBytes: p.quotaBytes,
         encrypted: p.encrypted,
+        allowGanttAnalysis: p.allowGanttAnalysis,
+        ganttSuggestionSeen: p.ganttSuggestionSeen,
         createdById: p.createdById,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
@@ -73,6 +77,7 @@ export async function createProject(
             type: input.type,
             quotaBytes: input.quotaBytes,
             encrypted: input.encrypted,
+            allowGanttAnalysis: input.allowGanttAnalysis ?? true,
             encryptionKey: dataKey !== null ? encryptDataKey(dataKey) : null,
             createdById: userId,
             collaborators: {

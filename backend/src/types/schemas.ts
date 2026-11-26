@@ -31,6 +31,7 @@ export const projectCreateSchema = z.object({
     type: z.string().max(100).optional().default(""),
     quotaBytes: z.number().nonnegative().optional().nullable(), // admin only (vérifié côté route)
     encrypted: z.boolean().optional().default(false), // chiffrement at-rest du drive, création uniquement
+    allowGanttAnalysis: z.boolean().optional().default(true), // autorise l'analyse de ce gantt pour la prédiction (par utilisateur)
     collaboratorIds: z.array(z.string().min(1)).max(50).optional().default([]),
     templateId: z.string().min(1).optional().nullable(), // applique un template à la création
 });

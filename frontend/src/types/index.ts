@@ -21,6 +21,8 @@ export interface Project {
     type: string;
     quotaBytes: number | null;
     encrypted: boolean; // drive chiffré at-rest (fixé à la création)
+    allowGanttAnalysis: boolean; // analyse du gantt autorisée pour la prédiction
+    ganttSuggestionSeen: boolean;
     createdById: string;
     createdAt: string;
     updatedAt: string;
@@ -83,6 +85,20 @@ export interface DashboardKPIs {
     timeThisMonth: number;
     timeTotal: number;
     usersCount: number;
+}
+
+export interface SuggestedMilestone {
+    name: string;
+    startDate: string;
+    endDate: string;
+    days: number;
+    basedOn: number;
+}
+
+export interface GanttSuggestion {
+    allowed: boolean;
+    seen: boolean;
+    suggested: SuggestedMilestone[];
 }
 
 export interface KpiDetailItem {
