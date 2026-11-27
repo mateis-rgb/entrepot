@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 import { useTranslation } from "../../i18n/I18nContext";
 
 interface Props {
-    title: string;
+    title: ReactNode; // peut contenir des contrôles (ex: checkbox colorisable)
     onClose: () => void;
     maxWidth?: string;
     wide?: boolean; // formulaire en 2 colonnes (grands formulaires)

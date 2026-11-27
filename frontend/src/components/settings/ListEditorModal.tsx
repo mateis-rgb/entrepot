@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
-// Modale d'édition d'une liste modifiable : éléments un par un, option colorisable, couleur par élément (Power of 10 R4)
+// Modale d'édition d'une liste modifiable : option colorisable dans le titre, éléments, couleurs (Power of 10 R4)
 import { useTranslation } from "../../i18n/I18nContext";
 import { api } from "../../services/api";
 import { refreshConfigLists } from "../../hooks/useConfigLists";
 import Modal from "../ui/Modal";
+import BrutalCheckbox from "../ui/BrutalCheckbox";
 
 interface Item { name: string; color: string; }
 
@@ -60,13 +61,16 @@ export default function ListEditorModal({ listKey, label, values, colorizable, c
         onSaved();
     };
 
+    const title = (
+        <span style={{ display: "flex", alignItems: "center", gap: "0.9rem", flexWrap: "wrap" }}>
+            {label}
+            <BrutalCheckbox checked={colorizableOn} onChange={setColorizableOn} label={t("settings.lists.colorizable")} />
+        </span>
+    );
+
     return (
-        <Modal title={label} onClose={onClose} maxWidth="560px">
-            <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", fontWeight: 600, fontSize: "0.85rem", cursor: "pointer" }}>
-                    <input type="checkbox" checked={colorizableOn} onChange={(e) => setColorizableOn(e.target.checked)} />
-                    {t("settings.lists.colorizable")}
-                </label>
+        <Modal title={title} onClose={onClose} maxWidth="560px">
+            <div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxHeight: "40vh", overflowY: "auto", paddingRight: "4px" }}>
                     {items.map((it, i) => (
                         <ItemRow key={i} item={it} showColor={colorizableOn}
@@ -75,15 +79,17 @@ export default function ListEditorModal({ listKey, label, values, colorizable, c
                     ))}
                     {items.length === 0 && <p style={{ color: "var(--muted)", margin: 0 }}>{t("settings.lists.emptyList")}</p>}
                 </div>
-                <button type="button" className="btn-secondary" style={{ marginTop: "0.75rem" }}
-                    onClick={() => setItems((a) => [...a, { name: "", color: "#ffd400" }])}>
-                    <span className="ic"><FiPlus /> {t("settings.lists.addItem")}</span>
-                </button>
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "1.25rem" }}>
-                    <button type="button" className="btn-ghost" onClick={onClose}>{t("common.cancel")}</button>
-                    <button type="submit" className="btn">{t("common.save")}</button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginTop: "1.25rem" }}>
+                    <button type="button" className="btn-secondary"
+                        onClick={() => setItems((a) => [...a, { name: "", color: "#ffd400" }])}>
+                        <span className="ic"><FiPlus /> {t("settings.lists.addItem")}</span>
+                    </button>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <button type="button" className="btn-ghost" onClick={onClose}>{t("common.cancel")}</button>
+                        <button type="button" className="btn" onClick={() => void save()}>{t("common.save")}</button>
+                    </div>
                 </div>
-            </form>
+            </div>
         </Modal>
     );
 }
