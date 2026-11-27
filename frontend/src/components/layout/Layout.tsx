@@ -56,7 +56,7 @@ export default function Layout({ children }: { children: ReactNode }): JSX.Eleme
             {/* Contenu décalé à droite de la sidebar */}
             <div style={{ marginLeft: `${sidebarW}px`, transition: "margin-left var(--dur-old) var(--ease-old)", display: "flex", flexDirection: "column", height: "100vh" }}>
                 <TopBar onOpenPalette={() => setPaletteOpen(true)} collapsed={collapsed} onToggleSidebar={toggleSidebar} />
-                <main className="fade-up" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "1.75rem 2rem" }}>
+                <main className="fade-up" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", padding: "1.75rem 2rem" }}>
                     {children}
                 </main>
             </div>
