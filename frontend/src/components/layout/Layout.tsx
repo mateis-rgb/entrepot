@@ -1,14 +1,31 @@
-// Layout - sidebar FIXE (ne dépend pas du scroll de la page) + command palette
+// Layout - sidebar FIXE (bordure = bouton rétracter) + command palette, canva plein hauteur sans top bar
 import { ReactNode, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import { useAuth } from "../../context/AppContext";
+import { useTranslation } from "../../i18n/I18nContext";
 import Sidebar from "./Sidebar";
-import TopBar from "./TopBar";
 import CommandPalette from "../ui/CommandPalette";
 
 const SIDEBAR_W = 240;
 const SIDEBAR_W_COLLAPSED = 64;
 const SIDEBAR_KEY = "entrepot_sidebar";
+
+function CollapseButton({ collapsed, left, onToggle }: { collapsed: boolean; left: number; onToggle: () => void }): JSX.Element {
+    const { t } = useTranslation();
+    return (
+        <button onClick={onToggle} title={collapsed ? t("nav.expand") : t("nav.collapse")}
+            aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
+            style={{
+                position: "fixed", left: `${left - 15}px`, top: "50%", transform: "translateY(-50%)", zIndex: 60,
+                width: "30px", height: "30px", padding: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                background: "var(--surface)", border: "2px solid var(--ink)", boxShadow: "3px 3px 0 var(--ink)",
+                cursor: "pointer", color: "var(--text)",
+            }}>
+            {collapsed ? <FiChevronsRight size={14} /> : <FiChevronsLeft size={14} />}
+        </button>
+    );
+}
 
 export default function Layout({ children }: { children: ReactNode }): JSX.Element {
     const { user, logout } = useAuth();
@@ -45,18 +62,19 @@ export default function Layout({ children }: { children: ReactNode }): JSX.Eleme
 
     return (
         <div style={{ height: "100vh", overflow: "hidden" }}>
-            {/* Sidebar fixe : toujours visible, ne scrolle pas avec la page (rétractable) */}
+            {/* Sidebar fixe : toujours visible, ne scrolle pas avec le canva (rétractable) */}
             <div style={{
                 position: "fixed", left: 0, top: 0, bottom: 0,
                 width: `${sidebarW}px`, height: "100vh", zIndex: 50,
                 transition: "width var(--dur-old) var(--ease-old)",
             }}>
-                <Sidebar user={user} collapsed={collapsed} onLogout={handleLogout} />
+                <Sidebar user={user} collapsed={collapsed} onLogout={handleLogout} onOpenPalette={() => setPaletteOpen(true)} />
             </div>
-            {/* Contenu décalé à droite de la sidebar */}
+            {/* Bouton rétracter chevauchant la bordure droite de la sidebar */}
+            <CollapseButton collapsed={collapsed} left={sidebarW} onToggle={toggleSidebar} />
+            {/* Canva principal : toute la hauteur, scroll interne uniquement */}
             <div style={{ marginLeft: `${sidebarW}px`, transition: "margin-left var(--dur-old) var(--ease-old)", display: "flex", flexDirection: "column", height: "100vh" }}>
-                <TopBar onOpenPalette={() => setPaletteOpen(true)} collapsed={collapsed} onToggleSidebar={toggleSidebar} />
-                <main className="fade-up" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", padding: "1.75rem 2rem" }}>
+                <main className="fade-up" style={{ flex: "0 1 auto", minHeight: 0, overflowY: "auto", padding: "1.75rem 2rem", width: "100%" }}>
                     {children}
                 </main>
             </div>

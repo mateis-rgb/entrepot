@@ -1,11 +1,16 @@
 import { FiBell } from "react-icons/fi";
 // Cloche de notifications (Power of 10 R4)
-import { useState, useRef, useEffect } from "react";
+import { ReactNode, useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../context/NotificationContext";
 import NotifDropdown from "./NotifDropdown";
 
-export default function NotificationBell(): JSX.Element {
+interface Props {
+    children?: ReactNode; // contenu custom du bouton (ex: logo) — sinon cloche FiBell
+    buttonStyle?: React.CSSProperties; // style du bouton quand children est fourni
+}
+
+export default function NotificationBell({ children, buttonStyle }: Props): JSX.Element {
     const { unreadCount } = useNotifications();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
@@ -28,12 +33,12 @@ export default function NotificationBell(): JSX.Element {
 
     return (
         <div ref={ref} style={{ position: "relative" }}>
-            <button className="btn-ghost" onClick={() => setOpen(!open)} aria-label="Notifications"
-                style={{
+            <button className={children === undefined ? "btn-ghost" : undefined} onClick={() => setOpen(!open)} aria-label="Notifications"
+                style={children === undefined ? {
                     position: "relative", width: "40px", height: "40px", padding: 0,
                     boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center",
-                }}>
-                <FiBell style={{ width: "18px", height: "18px" }} />
+                } : { position: "relative", padding: 0, border: "none", background: "transparent", cursor: "pointer", ...buttonStyle }}>
+                {children ?? <FiBell style={{ width: "18px", height: "18px" }} />}
                 {unreadCount > 0 && (
                     <span className="mono" style={{
                         position: "absolute", top: "-8px", right: "-8px",
