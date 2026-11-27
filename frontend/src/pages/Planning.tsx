@@ -1,5 +1,5 @@
 // Page Planning global - timeline cross-projets + panneau des conflits de stock (Power of 10 R4)
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiAlertTriangle, FiArrowRight } from "react-icons/fi";
 import { useTranslation } from "../i18n/I18nContext";
@@ -47,20 +47,20 @@ function groupByProject(projects: PlanningProject[], milestones: PlanningMilesto
 }
 
 // Plage du planning : bornes des projets datés, sinon span des jalons, sinon fenêtre autour d'aujourd'hui
-function computeRange(groups: ProjectGroup[], milestones: PlanningMilestone[], view: GanttView): Range {
+function computeRange(groups: ProjectGroup[], milestones: PlanningMilestone[], view: GanttView, minWidth: number): Range {
     const dated = groups.filter((g) => g.start !== null && g.end !== null);
     if (dated.length > 0) {
         const starts = dated.map((g) => g.start as number);
         const ends = dated.map((g) => g.end as number);
-        return computeGanttRange(Math.min(...starts), Math.max(...ends), view, 1, MIN_WIDTH);
+        return computeGanttRange(Math.min(...starts), Math.max(...ends), view, 1, Math.max(MIN_WIDTH, minWidth));
     }
     if (milestones.length > 0) {
         const starts = milestones.map((m) => new Date(m.startDate).getTime());
         const ends = milestones.map((m) => new Date(m.endDate).getTime());
-        return computeGanttRange(Math.min(...starts), Math.max(...ends), view, 1, MIN_WIDTH);
+        return computeGanttRange(Math.min(...starts), Math.max(...ends), view, 1, Math.max(MIN_WIDTH, minWidth));
     }
     const now = Date.now();
-    return computeGanttRange(now - 30 * DAY_MS, now + 90 * DAY_MS, view, 1, MIN_WIDTH);
+    return computeGanttRange(now - 30 * DAY_MS, now + 90 * DAY_MS, view, 1, Math.max(MIN_WIDTH, minWidth));
 }
 
 function conflictMilestoneIds(conflicts: StockConflict[]): Set<string> {
@@ -190,14 +190,23 @@ interface TimelineProps {
 function PlanningTimeline({ data, view, onView }: TimelineProps): JSX.Element {
     const groups = groupByProject(data.projects, data.milestones);
     const conflicted = conflictMilestoneIds(data.conflicts);
-    const r = computeRange(groups, data.milestones, view);
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [wrapW, setWrapW] = useState(0);
+    useEffect(() => {
+        const el = wrapRef.current;
+        if (el === null) return;
+        const ro = new ResizeObserver((entries) => { setWrapW(Math.floor(entries[0]?.contentRect.width ?? 0)); });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+    const r = computeRange(groups, data.milestones, view, wrapW - 4); // grand écran = la timeline remplit la page
     const rangeEnd = r.rangeStart + r.rangeMs;
     const ticks = buildTicks(r.rangeStart, rangeEnd, view);
     const todayPct = Math.min(100, Math.max(0, r.pct(Date.now())));
     return (
         <div style={{ flex: "1 1 480px", minWidth: 0 }}>
             <GanttToolbar view={view} onView={onView} />
-            <div style={{ overflow: "auto", border: "var(--border-w) solid var(--ink)", background: "var(--surface)" }}>
+            <div ref={wrapRef} style={{ overflow: "auto", border: "var(--border-w) solid var(--ink)", background: "var(--surface)" }}>
                 <div style={{ display: "inline-block", minWidth: "100%" }}>
                     <div style={{ display: "flex", position: "sticky", top: 0, zIndex: 10 }}>
                         <div style={{ ...LABEL_STYLE, height: "36px", borderBottom: "var(--border-w) solid var(--ink)", zIndex: 11 }} />

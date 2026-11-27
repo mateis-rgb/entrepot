@@ -1,5 +1,5 @@
 // Diagramme de Gantt custom - vues semaine/mois/année, largeur px explicite, mode lecture/édition (Power of 10 R4)
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Milestone } from "../../types";
 import { useTranslation } from "../../i18n/I18nContext";
 import GanttBar from "./GanttBar";
@@ -24,18 +24,29 @@ const MIN_WIDTH = 600;
 
 type Range = GanttRange;
 
-function computeRange(milestones: Milestone[], view: GanttView, minDate?: string | null, maxDate?: string | null): Range {
+function computeRange(milestones: Milestone[], view: GanttView, minDate: string | null | undefined, maxDate: string | null | undefined, minWidth: number): Range {
     const bounded = minDate != null && maxDate != null && minDate !== "" && maxDate !== "";
     const starts = bounded ? [new Date(minDate as string).getTime()] : milestones.map((m) => new Date(m.startDate).getTime());
     const ends = bounded ? [new Date(maxDate as string).getTime()] : milestones.map((m) => new Date(m.endDate).getTime());
-    return computeGanttRange(Math.min(...starts), Math.max(...ends), view, PAD_UNITS, MIN_WIDTH);
+    return computeGanttRange(Math.min(...starts), Math.max(...ends), view, PAD_UNITS, Math.max(MIN_WIDTH, minWidth));
 }
 
 export default function GanttChart(props: Props): JSX.Element {
     const { milestones, selectedId, editMode, minDate, maxDate, onSelect, onMove, onResize } = props;
     const { t } = useTranslation();
     const [view, setView] = useState<GanttView>("week");
-    const [collapsed, setCollapsed] = useState<Set<string>>(new Set()); // parents dont les sous-jalons sont repliés
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [wrapW, setWrapW] = useState(0);
+    useEffect(() => {
+        const el = wrapRef.current;
+        if (el === null) return;
+        const ro = new ResizeObserver((entries) => {
+            setWrapW(Math.floor((entries[0]?.contentRect.width ?? 0)));
+        });
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []); // parents dont les sous-jalons sont repliés
 
     if (milestones.length === 0) {
         return (
@@ -45,7 +56,7 @@ export default function GanttChart(props: Props): JSX.Element {
         );
     }
 
-    const r = computeRange(milestones, view, minDate, maxDate);
+    const r = computeRange(milestones, view, minDate, maxDate, wrapW - 4); // -4 = bordure 2px ; grand écran = le gantt remplit la page
     const rangeEnd = r.rangeStart + r.rangeMs;
     const ticks = buildTicks(r.rangeStart, rangeEnd, view);
     const todayPct = Math.min(100, Math.max(0, r.pct(Date.now())));
@@ -53,7 +64,7 @@ export default function GanttChart(props: Props): JSX.Element {
     return (
         <div>
             <GanttToolbar view={view} onView={setView} />
-            <div style={{
+            <div ref={wrapRef} style={{
                 overflowX: "auto", border: "2px solid var(--ink)",
                 background: "var(--surface)",
                 boxShadow: "none",
