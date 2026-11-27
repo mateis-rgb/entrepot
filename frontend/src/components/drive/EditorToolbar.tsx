@@ -18,7 +18,7 @@ interface Props {
     onRedo: () => void;
 }
 
-interface Tool {
+export interface Tool {
     icon: React.ComponentType<{ size?: number }>;
     nameKey: string;
     shortcut: string; // "" = pas de raccourci
@@ -29,7 +29,7 @@ interface Tool {
 
 const mod = (): string => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform)) ? "Cmd" : "Ctrl";
 
-const MD_TOOLS: Tool[] = [
+export const MD_TOOLS: Tool[] = [
     { icon: FiBold, nameKey: "editor.nBold", shortcut: `${mod()}+B`, before: "**", after: "**", ph: "gras" },
     { icon: FiItalic, nameKey: "editor.nItalic", shortcut: `${mod()}+I`, before: "*", after: "*", ph: "italique" },
     { icon: FiUnderline, nameKey: "editor.nUnderline", shortcut: `${mod()}+U`, before: "<u>", after: "</u>", ph: "souligné" },
@@ -48,7 +48,7 @@ const MD_TOOLS: Tool[] = [
     { icon: FiMinus, nameKey: "editor.nHr", shortcut: "", before: "\n---\n", after: "", ph: "" },
 ];
 
-const SCRIPT_TOOLS: Tool[] = [
+export const SCRIPT_TOOLS: Tool[] = [
     { icon: FiZap, nameKey: "editor.nSlug", shortcut: "", before: "INT. ", after: " - JOUR", ph: "LIEU" },
     { icon: FiEdit3, nameKey: "editor.nCharacter", shortcut: "", before: "", after: "\n", ph: "PERSONNAGE" },
     { icon: FiCornerDownRight, nameKey: "editor.nParenthetical", shortcut: "", before: "(", after: ")", ph: "didascalie" },

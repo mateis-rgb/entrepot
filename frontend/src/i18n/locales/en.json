@@ -427,7 +427,14 @@
         "nTransition": "Trans.",
         "nNote": "Note",
         "nUndo": "Undo",
-        "nRedo": "Redo"
+        "nRedo": "Redo",
+        "menuFile": "File",
+        "menuEdit": "Edit",
+        "menuInsert": "Insert",
+        "menuSave": "Save",
+        "menuClose": "Close",
+        "menuFullscreen": "Fullscreen",
+        "menuExitFullscreen": "Exit fullscreen"
     },
     "gantt": {
         "title": "Planning",

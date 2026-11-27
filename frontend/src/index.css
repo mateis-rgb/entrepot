@@ -436,6 +436,20 @@ tbody tr:hover { background: var(--surface-2); }
 .badge { color: #000; border: 2px solid var(--ink); }
 
 /* Modales néo-brutalistes (backdrop + carte) */
+.modal-backdrop.fs { padding: 0; align-items: stretch; }
+.modal.modal-fs {
+    max-width: none; width: 100%; height: 100%; max-height: none;
+    border-width: 0; box-shadow: none; border-radius: 0;
+    display: flex; flex-direction: column;
+}
+.menu-item {
+    display: flex; width: 100%; align-items: center; gap: 0.5rem;
+    padding: 0.4rem 0.7rem; background: transparent; border: none;
+    color: var(--text); font-family: inherit; font-size: 0.85rem;
+    cursor: pointer; text-align: left;
+}
+.menu-item:hover:not(:disabled) { background: var(--surface-2); }
+.menu-item:disabled { opacity: 0.4; cursor: default; }
 .modal-backdrop {
     position: fixed; inset: 0; z-index: 1000;
     background: rgba(0, 0, 0, 0.55);

@@ -7,10 +7,10 @@ import { useTextContent } from "../../hooks/useTextContent";
 import { useEditorInsert } from "../../hooks/useEditorInsert";
 import { useDebounce } from "../../hooks/useDebounce";
 import Modal from "../ui/Modal";
-import EditorToolbar from "./EditorToolbar";
+import EditorMenuBar from "./EditorMenuBar";
 import ScriptPreview from "./ScriptPreview";
 import MarkdownPreview from "./MarkdownPreview";
-import { FiSave, FiEye } from "react-icons/fi";
+import { FiSave, FiEye, FiMaximize2, FiMinimize2 } from "react-icons/fi";
 
 interface Props {
     attachment: Attachment;
@@ -53,24 +53,14 @@ function EditorFooter(p: {
     );
 }
 
-export default function TextEditorModal({ attachment, canEdit, onClose, onSaved }: Props): JSX.Element {
+function EditorArea(p: {
+    fs: boolean; canEdit: boolean; loading: boolean; draft: string; previewSrc: string; mode: EditorMode;
+    ed: ReturnType<typeof useEditorInsert>; tc: ReturnType<typeof useTextContent>; dirty: boolean; save: () => void; setDraft: (v: string) => void;
+}): JSX.Element {
     const { t } = useTranslation();
-    const tc = useTextContent(attachment.id);
-    const mode = editorModeFor(attachment.fileName);
-    // Brouillon local : l'aperçu suit exactement ce qui est tapé, indépendamment du chargement/sauvegarde
-    const [draft, setDraft] = useState("");
-    useEffect(() => { if (!tc.loading) setDraft(tc.content); }, [tc.loading, tc.content]);
-    const previewSrc = useDebounce(draft, 120);
-    const dirty = draft !== tc.original; // vrai "modifié" = écart au dernier contenu chargé/sauvegardé
-    const ed = useEditorInsert(draft, (v) => { tc.history.noteChange(draft); setDraft(v); tc.setContent(v); });
-    const save = (): void => { void tc.save().then((ok) => { if (ok) onSaved(); }); };
-
+    const { fs, canEdit, draft, previewSrc, mode, ed, tc, dirty, save, setDraft } = p;
     return (
-        <Modal title={`${t("editor.title")} — ${attachment.fileName}`} onClose={onClose} maxWidth="1100px">
-            <EditorToolbar mode={mode} disabled={!canEdit || tc.loading}
-                canUndo={tc.history.canUndo} canRedo={tc.history.canRedo}
-                onInsert={ed.insert} onTab={() => ed.tab(false)} onUndo={tc.history.undo} onRedo={tc.history.redo} />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: "2px solid var(--ink)", marginTop: "0.5rem", height: "55vh" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: "2px solid var(--ink)", marginTop: "0.5rem", ...(fs ? { flex: 1 as const, minHeight: 0 } : { height: "55vh" }) }}>
                 <textarea
                     ref={(el) => { ed.areaRef.current = el; }}
                     className="input"
@@ -94,6 +84,35 @@ export default function TextEditorModal({ attachment, canEdit, onClose, onSaved 
                     </div>
                 </div>
             </div>
+
+    );
+}
+
+export default function TextEditorModal({ attachment, canEdit, onClose, onSaved }: Props): JSX.Element {
+    const { t } = useTranslation();
+    const [fs, setFs] = useState(false); // plein écran
+    const tc = useTextContent(attachment.id);
+    const mode = editorModeFor(attachment.fileName);
+    // Brouillon local : l'aperçu suit exactement ce qui est tapé, indépendamment du chargement/sauvegarde
+    const [draft, setDraft] = useState("");
+    useEffect(() => { if (!tc.loading) setDraft(tc.content); }, [tc.loading, tc.content]);
+    const previewSrc = useDebounce(draft, 120);
+    const dirty = draft !== tc.original; // vrai "modifié" = écart au dernier contenu chargé/sauvegardé
+    const ed = useEditorInsert(draft, (v) => { tc.history.noteChange(draft); setDraft(v); tc.setContent(v); });
+    const save = (): void => { void tc.save().then((ok) => { if (ok) onSaved(); }); };
+
+    return (
+        <Modal title={`${t("editor.title")} — ${attachment.fileName}`} onClose={onClose} maxWidth="1100px" fullscreen={fs}
+            actions={(
+                <button className="btn-ghost" onClick={() => setFs(!fs)} title={t(fs ? "editor.menuExitFullscreen" : "editor.menuFullscreen")}>
+                    {fs ? <FiMinimize2 /> : <FiMaximize2 />}
+                </button>
+            )}>
+            <EditorMenuBar mode={mode} disabled={!canEdit || tc.loading}
+                canUndo={tc.history.canUndo} canRedo={tc.history.canRedo}
+                onInsert={ed.insert} onTab={() => ed.tab(false)} onUndo={tc.history.undo} onRedo={tc.history.redo}
+                onSave={save} onClose={onClose} />
+            <EditorArea fs={fs} canEdit={canEdit} loading={tc.loading} draft={draft} previewSrc={previewSrc} mode={mode} ed={ed} tc={tc} dirty={dirty} save={save} setDraft={setDraft} />
             <EditorFooter tc={tc} canEdit={canEdit} onSave={save} draft={draft} dirty={dirty} />
         </Modal>
     );

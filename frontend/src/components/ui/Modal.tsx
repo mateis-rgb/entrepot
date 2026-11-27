@@ -8,17 +8,22 @@ interface Props {
     onClose: () => void;
     maxWidth?: string;
     wide?: boolean; // formulaire en 2 colonnes (grands formulaires)
+    actions?: ReactNode; // boutons supplémentaires à côté de la fermeture (ex: plein écran)
+    fullscreen?: boolean; // modale plein écran
     children: ReactNode;
 }
 
-export default function Modal({ title, onClose, maxWidth, wide = false, children }: Props): JSX.Element {
+export default function Modal({ title, onClose, maxWidth, wide = false, actions, fullscreen = false, children }: Props): JSX.Element {
     const { t } = useTranslation();
     return (
-        <div className="modal-backdrop" onClick={onClose}>
-            <div className={wide ? "modal modal-wide" : "modal"} style={wide ? undefined : { maxWidth: maxWidth ?? "560px" }} onClick={(e) => e.stopPropagation()}>
+        <div className={fullscreen ? "modal-backdrop fs" : "modal-backdrop"} onClick={onClose}>
+            <div className={(fullscreen ? "modal modal-fs" : "") + (wide ? " modal-wide" : " modal")} style={wide || fullscreen ? undefined : { maxWidth: maxWidth ?? "560px" }} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "1rem" }}>
                     <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, textTransform: "uppercase" }}>{title}</h3>
-                    <button className="btn-ghost" onClick={onClose} aria-label={t("common.close")}><FiX /></button>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                        {actions}
+                        <button className="btn-ghost" onClick={onClose} aria-label={t("common.close")}><FiX /></button>
+                    </div>
                 </div>
                 {children}
             </div>
