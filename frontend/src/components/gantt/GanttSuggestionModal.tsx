@@ -56,7 +56,7 @@ export default function GanttSuggestionModal(props: Props): JSX.Element {
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                 <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.85rem" }}>{t("gantt.suggestionSubtitle")}</p>
                 {first !== undefined && last !== undefined && (
-                    <GanttChart milestones={ms} selectedId={null} editMode={false}
+                    <GanttChart milestones={ms} selectedId={null} editMode={false} maxHeight="38vh"
                         minDate={first.startDate} maxDate={last.endDate}
                         onSelect={() => {}} onMove={() => {}} onResize={() => {}} />
                 )}

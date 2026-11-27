@@ -17,6 +17,7 @@ interface Props {
     onSelect: (id: string) => void;
     onMove: (id: string, dayOffset: number) => void;
     onResize: (id: string, side: ResizeSide, dayOffset: number) => void;
+    maxHeight?: string; // limite la hauteur du bloc (aperçu dans une modale) avec scroll interne
 }
 
 const PAD_UNITS = 1; // marge d'une unité de vue avant le début
@@ -32,7 +33,7 @@ function computeRange(milestones: Milestone[], view: GanttView, minDate: string 
 }
 
 export default function GanttChart(props: Props): JSX.Element {
-    const { milestones, selectedId, editMode, minDate, maxDate, onSelect, onMove, onResize } = props;
+    const { milestones, selectedId, editMode, minDate, maxDate, onSelect, onMove, onResize, maxHeight } = props;
     const { t } = useTranslation();
     const [view, setView] = useState<GanttView>("week");
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -65,7 +66,7 @@ export default function GanttChart(props: Props): JSX.Element {
         <div>
             <GanttToolbar view={view} onView={setView} />
             <div ref={wrapRef} style={{
-                overflowX: "auto", border: "2px solid var(--ink)",
+                overflow: "auto", maxHeight: maxHeight, border: "2px solid var(--ink)",
                 background: "var(--surface)",
                 boxShadow: "none",
             }}>
