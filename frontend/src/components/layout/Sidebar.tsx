@@ -1,4 +1,4 @@
-// Sidebar néo-brutaliste rétractable : logo avec badge notifs, nav, recherche, groupe user en bas (Power of 10 R4)
+// Sidebar néo-brutaliste rétractable : logo+badge notifs, recherche, séparateur, nav, groupe user (Power of 10 R4)
 import { NavLink } from "react-router-dom";
 import { FiHome, FiFolder, FiPackage, FiCalendar, FiSettings, FiSearch, FiCommand } from "react-icons/fi";
 import { IconType } from "react-icons";
@@ -48,7 +48,7 @@ function SearchButton({ collapsed, onOpen }: { collapsed: boolean; onOpen: () =>
         <button onClick={onOpen} title={t("common.search")} aria-label={t("common.search")}
             style={{
                 display: "flex", alignItems: "center", gap: "0.5rem", width: "100%", boxSizing: "border-box",
-                marginTop: "1rem", padding: collapsed ? "0.55rem 0" : "0.55rem 0.75rem",
+                marginTop: "0.75rem", padding: collapsed ? "0.55rem 0" : "0.55rem 0.75rem",
                 justifyContent: collapsed ? "center" : "space-between",
                 border: "2px solid var(--ink)", background: "var(--bg)", boxShadow: "3px 3px 0 var(--ink)",
                 color: "var(--muted)", fontSize: "0.85rem", fontFamily: "inherit", cursor: "pointer",
@@ -69,9 +69,18 @@ export default function Sidebar({ user, collapsed, onLogout, onOpenPalette }: Pr
             padding: collapsed ? "1rem 0.5rem" : "1.25rem 1rem", overflow: "hidden",
             transition: "padding var(--dur-old) var(--ease-old)",
         }}>
-            <div style={{ marginBottom: "1.5rem" }}>
-                {enabled("notifications") ? <NotificationBell buttonStyle={{ width: "100%" }}><LogoBox collapsed={collapsed} /></NotificationBell> : <LogoBox collapsed={collapsed} />}
-            </div>
+            {/* Logo cliquable = volet notifications (badge) */}
+            {enabled("notifications") ? (
+                <NotificationBell buttonStyle={{ width: "100%" }} dropSide="left">
+                    <LogoBox collapsed={collapsed} />
+                </NotificationBell>
+            ) : (
+                <LogoBox collapsed={collapsed} />
+            )}
+            {/* Recherche juste sous le logo */}
+            <SearchButton collapsed={collapsed} onOpen={onOpenPalette} />
+            {/* Séparateur entre le bloc haut et les pages */}
+            <div style={{ borderTop: "3px solid var(--ink)", margin: "1rem 0" }} />
             <nav style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                 {nav.map((item) => (
                     <NavLink key={item.to} to={item.to} end={item.end} title={t(item.key)}
@@ -87,7 +96,6 @@ export default function Sidebar({ user, collapsed, onLogout, onOpenPalette }: Pr
                     </NavLink>
                 ))}
             </nav>
-            <SearchButton collapsed={collapsed} onOpen={onOpenPalette} />
             <UserCard user={user} collapsed={collapsed} onLogout={onLogout} />
         </aside>
     );

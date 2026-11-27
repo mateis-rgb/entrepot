@@ -17,7 +17,7 @@ function CollapseButton({ collapsed, left, onToggle }: { collapsed: boolean; lef
         <button onClick={onToggle} title={collapsed ? t("nav.expand") : t("nav.collapse")}
             aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
             style={{
-                position: "fixed", left: `${left - 15}px`, top: "50%", transform: "translateY(-50%)", zIndex: 60,
+                position: "fixed", left: `${left - 15}px`, top: "43px", transform: "translateY(-50%)", zIndex: 60, /* en haut, aligné sur le logo */
                 width: "30px", height: "30px", padding: 0, display: "flex", alignItems: "center", justifyContent: "center",
                 background: "var(--surface)", border: "2px solid var(--ink)", boxShadow: "3px 3px 0 var(--ink)",
                 cursor: "pointer", color: "var(--text)",

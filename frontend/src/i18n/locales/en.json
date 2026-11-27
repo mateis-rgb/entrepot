@@ -27,7 +27,8 @@
         "details": "Details",
         "irreversible": "Irreversible.",
         "creating": "Creating...",
-        "progress": "Progress"
+        "progress": "Progress",
+        "edit": "Edit"
     },
     "login": {
         "tagline": "Production control room Projects & Stock",
@@ -192,7 +193,12 @@
             "projectTypes": "Project types",
             "stockCategories": "Stock categories",
             "units": "Stock units",
-            "locations": "Locations"
+            "locations": "Locations",
+            "colorizable": "Colorizable",
+            "addItem": "Add item",
+            "itemName": "Item name",
+            "itemColor": "Color",
+            "emptyList": "No item"
         },
         "subtitle2": "Preferences · Configuration · Access"
     },
@@ -283,7 +289,6 @@
         "endDate": "End",
         "status": "Status",
         "tags": "Tags (comma separated)",
-        "tagsHint": "Comma separated",
         "tagsPlaceholder": "e.g. ad, 4K, urgent",
         "saved": "Project saved",
         "kpiMilestones": "Milestones",
@@ -580,7 +585,6 @@
         "addMovementTitle": "New stock movement",
         "newMilestoneTitle": "New milestone",
         "editMilestoneTitle": "Edit milestone",
-        "newUserTitle": "New user",
-        "editListTitle": "Edit list"
+        "newUserTitle": "New user"
     }
 }

@@ -9,12 +9,13 @@ interface Props {
     onClearAll: () => void;
     onDismiss: (id: string) => void;
     onGo: (link: string | null, id: string) => void;
+    side?: "left" | "right"; // "left" = s'ouvre à droite du bouton (usage sidebar)
 }
 
-export default function NotifDropdown({ notifications, unreadCount, onMarkAll, onClearAll, onDismiss, onGo }: Props): JSX.Element {
+export default function NotifDropdown({ notifications, unreadCount, onMarkAll, onClearAll, onDismiss, onGo, side = "right" }: Props): JSX.Element {
     return (
         <div style={{
-            position: "absolute", right: 0, top: "calc(100% + 8px)", width: "340px",
+            position: "absolute", ...(side === "left" ? { left: "calc(100% + 10px)", top: 0 } : { right: 0, top: "calc(100% + 8px)" }), width: "340px",
             background: "var(--surface)", border: "3px solid var(--ink)", boxShadow: "8px 8px 0 var(--ink)",
             maxHeight: "400px", overflow: "auto", zIndex: 200,
         }}>

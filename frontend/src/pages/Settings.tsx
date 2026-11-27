@@ -8,9 +8,8 @@ import { api } from "../services/api";
 import SettingsTabs, { TabId, SETTINGS_TAB_IDS } from "../components/settings/SettingsTabs";
 import AppTab from "../components/settings/AppTab";
 import AppearanceSection from "../components/settings/AppearanceSection";
-import ConfigListsSection from "../components/settings/ConfigListsSection";
-import Modal from "../components/ui/Modal";
-import { refreshConfigLists } from "../hooks/useConfigLists";
+import ConfigListsSection, { CONFIG_KEYS, parseColors } from "../components/settings/ConfigListsSection";
+import ListEditorModal from "../components/settings/ListEditorModal";
 import AccessTab from "../components/settings/AccessTab";
 import SecurityTab from "../components/settings/SecurityTab";
 import TemplatesTab from "../components/settings/TemplatesTab";
@@ -60,41 +59,28 @@ function ListsTab(): JSX.Element {
     const { t } = useTranslation();
     const [configs, setConfigs] = useState<Record<string, string[]>>({});
     const [editKey, setEditKey] = useState("");
-    const [editValue, setEditValue] = useState("");
 
     useEffect(() => {
         api.get<Record<string, string[]>>("/api/config").then((r) => { if (r.success) setConfigs(r.data); });
     }, []);
 
-    const saveConfig = async (): Promise<void> => {
-        const values = editValue.split(",").map((v) => v.trim()).filter((v) => v.length > 0);
-        await api.put(`/api/config/${editKey}`, { values });
-        refreshConfigLists(); // invalide le cache partagé -> prochaine ouverture de modale = liste à jour
-        const r = await api.get<Record<string, string[]>>("/api/config");
-        if (r.success) setConfigs(r.data);
-        setEditKey("");
-    };
-
+    const entry = editKey !== "" ? Object.entries(CONFIG_KEYS).find(([k]) => k === editKey) : undefined;
     return (
         <>
-        <ConfigListsSection
-            configs={configs}
-            editKey=""
-            editValue={editValue}
-            onEdit={(k, v) => { setEditKey(k); setEditValue(v); }}
-            onSave={saveConfig}
-        />
-        {editKey !== "" && (
-            <Modal title={t("modals.editListTitle")} onClose={() => setEditKey("")}>
-                <form onSubmit={(e) => { e.preventDefault(); void saveConfig(); }}>
-                    <label className="label">{t("project.tagsHint")}</label>
-                    <input className="input" value={editValue} onChange={(e) => setEditValue(e.target.value)} autoFocus />
-                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "1rem" }}>
-                        <button type="button" className="btn-ghost" onClick={() => setEditKey("")}>{t("common.cancel")}</button>
-                        <button type="submit" className="btn">{t("common.save")}</button>
-                    </div>
-                </form>
-            </Modal>
+        <ConfigListsSection configs={configs} onEditList={setEditKey} />
+        {entry !== undefined && (
+            <ListEditorModal
+                listKey={entry[0]}
+                label={t(entry[1])}
+                values={configs[entry[0]] ?? []}
+                colorizable={(configs[entry[0] + "__colorizable"]?.[0] ?? "") === "1"}
+                colors={parseColors(configs[entry[0] + "__colors"]?.[0])}
+                onClose={() => setEditKey("")}
+                onSaved={() => {
+                    setEditKey("");
+                    api.get<Record<string, string[]>>("/api/config").then((r) => { if (r.success) setConfigs(r.data); });
+                }}
+            />
         )}
         </>
     );

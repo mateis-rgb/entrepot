@@ -8,9 +8,10 @@ import NotifDropdown from "./NotifDropdown";
 interface Props {
     children?: ReactNode; // contenu custom du bouton (ex: logo) — sinon cloche FiBell
     buttonStyle?: React.CSSProperties; // style du bouton quand children est fourni
+    dropSide?: "left" | "right"; // côté d'ouverture du volet (sidebar = "left" pour ouvrir à droite)
 }
 
-export default function NotificationBell({ children, buttonStyle }: Props): JSX.Element {
+export default function NotificationBell({ children, buttonStyle, dropSide = "right" }: Props): JSX.Element {
     const { unreadCount } = useNotifications();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
@@ -50,7 +51,7 @@ export default function NotificationBell({ children, buttonStyle }: Props): JSX.
                 )}
             </button>
             {open && <NotifDropdown notifications={notifications} unreadCount={unreadCount} onMarkAll={markAllRead}
-                onClearAll={() => void clearAll()} onDismiss={(id) => void removeNotif(id)} onGo={goTo} />}
+                onClearAll={() => void clearAll()} onDismiss={(id) => void removeNotif(id)} onGo={goTo} side={dropSide} />}
         </div>
     );
 }

@@ -60,7 +60,7 @@ function EditorArea(p: {
     const { t } = useTranslation();
     const { fs, canEdit, draft, previewSrc, mode, ed, tc, dirty, save, setDraft } = p;
     return (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: "2px solid var(--ink)", marginTop: "0.5rem", ...(fs ? { flex: 1 as const, minHeight: 0 } : { height: "55vh" }) }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: "2px solid var(--ink)", marginTop: "1rem", ...(fs ? { flex: 1 as const, minHeight: 0 } : { height: "55vh" }) }}>
                 <textarea
                     ref={(el) => { ed.areaRef.current = el; }}
                     className="input"

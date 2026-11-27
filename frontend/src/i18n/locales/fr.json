@@ -27,7 +27,8 @@
         "details": "Détails",
         "irreversible": "Irréversible.",
         "creating": "Création...",
-        "progress": "Avancement"
+        "progress": "Avancement",
+        "edit": "Éditer"
     },
     "login": {
         "tagline": "Régie de production Projets & Stock",
@@ -192,7 +193,12 @@
             "projectTypes": "Types de projet",
             "stockCategories": "Catégories de stock",
             "units": "Unités de stock",
-            "locations": "Emplacements"
+            "locations": "Emplacements",
+            "colorizable": "Colorisable",
+            "addItem": "Ajouter un élément",
+            "itemName": "Nom de l'élément",
+            "itemColor": "Couleur",
+            "emptyList": "Aucun élément"
         },
         "subtitle2": "Préférences · Configuration · Accès"
     },
@@ -283,7 +289,6 @@
         "endDate": "Fin",
         "status": "Statut",
         "tags": "Tags (séparés par des virgules)",
-        "tagsHint": "Séparer par des virgules",
         "tagsPlaceholder": "ex: pub, 4K, urgent",
         "saved": "Projet enregistré",
         "kpiMilestones": "Jalons",
@@ -580,7 +585,6 @@
         "addMovementTitle": "Nouveau mouvement de stock",
         "newMilestoneTitle": "Nouveau jalon",
         "editMilestoneTitle": "Modifier le jalon",
-        "newUserTitle": "Nouvel utilisateur",
-        "editListTitle": "Modifier la liste"
+        "newUserTitle": "Nouvel utilisateur"
     }
 }

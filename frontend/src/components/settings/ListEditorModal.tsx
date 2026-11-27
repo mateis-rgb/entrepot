@@ -1,0 +1,89 @@
+import { useState } from "react";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
+// Modale d'édition d'une liste modifiable : éléments un par un, option colorisable, couleur par élément (Power of 10 R4)
+import { useTranslation } from "../../i18n/I18nContext";
+import { api } from "../../services/api";
+import { refreshConfigLists } from "../../hooks/useConfigLists";
+import Modal from "../ui/Modal";
+
+interface Item { name: string; color: string; }
+
+interface Props {
+    listKey: string;
+    label: string;
+    values: string[];
+    colorizable: boolean;
+    colors: Record<string, string>;
+    onClose: () => void;
+    onSaved: () => void;
+}
+
+function ItemRow({ item, showColor, onChange, onRemove }: {
+    item: Item; showColor: boolean; onChange: (patch: Partial<Item>) => void; onRemove: () => void;
+}): JSX.Element {
+    const { t } = useTranslation();
+    return (
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            {showColor && (
+                <input type="color" value={item.color} title={t("settings.lists.itemColor")}
+                    onChange={(e) => onChange({ color: e.target.value })}
+                    style={{ width: "36px", height: "36px", padding: "2px", border: "2px solid var(--ink)", background: "var(--surface)", cursor: "pointer", flexShrink: 0 }} />
+            )}
+            <input className="input" value={item.name} placeholder={t("settings.lists.itemName")} autoFocus={item.name === ""}
+                onChange={(e) => onChange({ name: e.target.value })} style={{ flex: 1 }} />
+            <button type="button" className="btn-ghost" onClick={onRemove} title={t("common.delete")} aria-label={t("common.delete")} style={{ flexShrink: 0 }}>
+                <FiTrash2 />
+            </button>
+        </div>
+    );
+}
+
+export default function ListEditorModal({ listKey, label, values, colorizable, colors, onClose, onSaved }: Props): JSX.Element {
+    const { t } = useTranslation();
+    const [items, setItems] = useState<Item[]>(() => values.map((v) => ({ name: v, color: colors[v] ?? "#ffd400" })));
+    const [colorizableOn, setColorizableOn] = useState(colorizable);
+
+    const setItem = (i: number, patch: Partial<Item>): void => {
+        setItems((arr) => arr.map((it, j) => (j === i ? { ...it, ...patch } : it)));
+    };
+
+    const save = async (): Promise<void> => {
+        const names = items.map((i) => i.name.trim()).filter((n) => n.length > 0);
+        const colorRec: Record<string, string> = {};
+        for (const i of items) {
+            if (colorizableOn && i.name.trim().length > 0) colorRec[i.name.trim()] = i.color;
+        }
+        await api.put(`/api/config/${listKey}`, { values: names });
+        await api.put(`/api/config/${listKey}__colorizable`, { values: [colorizableOn ? "1" : ""] });
+        await api.put(`/api/config/${listKey}__colors`, { values: [JSON.stringify(colorRec)] });
+        refreshConfigLists();
+        onSaved();
+    };
+
+    return (
+        <Modal title={label} onClose={onClose} wide>
+            <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", fontWeight: 600, fontSize: "0.85rem", cursor: "pointer" }}>
+                    <input type="checkbox" checked={colorizableOn} onChange={(e) => setColorizableOn(e.target.checked)} />
+                    {t("settings.lists.colorizable")}
+                </label>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxHeight: "40vh", overflowY: "auto", paddingRight: "4px" }}>
+                    {items.map((it, i) => (
+                        <ItemRow key={i} item={it} showColor={colorizableOn}
+                            onChange={(patch) => setItem(i, patch)}
+                            onRemove={() => setItems((arr) => arr.filter((_, j) => j !== i))} />
+                    ))}
+                    {items.length === 0 && <p style={{ color: "var(--muted)", margin: 0 }}>{t("settings.lists.emptyList")}</p>}
+                </div>
+                <button type="button" className="btn-secondary" style={{ marginTop: "0.75rem" }}
+                    onClick={() => setItems((a) => [...a, { name: "", color: "#ffd400" }])}>
+                    <span className="ic"><FiPlus /> {t("settings.lists.addItem")}</span>
+                </button>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "1.25rem" }}>
+                    <button type="button" className="btn-ghost" onClick={onClose}>{t("common.cancel")}</button>
+                    <button type="submit" className="btn">{t("common.save")}</button>
+                </div>
+            </form>
+        </Modal>
+    );
+}
