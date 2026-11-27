@@ -61,7 +61,7 @@ export default function ListEditorModal({ listKey, label, values, colorizable, c
     };
 
     return (
-        <Modal title={label} onClose={onClose} wide>
+        <Modal title={label} onClose={onClose} maxWidth="560px">
             <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
                 <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem", fontWeight: 600, fontSize: "0.85rem", cursor: "pointer" }}>
                     <input type="checkbox" checked={colorizableOn} onChange={(e) => setColorizableOn(e.target.checked)} />

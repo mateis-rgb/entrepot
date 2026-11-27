@@ -1,5 +1,6 @@
 // Dropdown des notifications (Power of 10 R4)
 import { AppNotification } from "../../context/NotificationContext";
+import { CSSProperties } from "react";
 import NotifItem from "./NotifItem";
 
 interface Props {
@@ -9,15 +10,15 @@ interface Props {
     onClearAll: () => void;
     onDismiss: (id: string) => void;
     onGo: (link: string | null, id: string) => void;
-    side?: "left" | "right"; // "left" = s'ouvre à droite du bouton (usage sidebar)
+    posStyle?: CSSProperties; // position fixed calculée par le parent (portal)
 }
 
-export default function NotifDropdown({ notifications, unreadCount, onMarkAll, onClearAll, onDismiss, onGo, side = "right" }: Props): JSX.Element {
+export default function NotifDropdown({ notifications, unreadCount, onMarkAll, onClearAll, onDismiss, onGo, posStyle }: Props): JSX.Element {
     return (
-        <div style={{
-            position: "absolute", ...(side === "left" ? { left: "calc(100% + 10px)", top: 0 } : { right: 0, top: "calc(100% + 8px)" }), width: "340px",
+        <div data-notif-dropdown="true" style={{
+            position: "fixed", zIndex: 2000, ...posStyle, width: "340px",
             background: "var(--surface)", border: "3px solid var(--ink)", boxShadow: "8px 8px 0 var(--ink)",
-            maxHeight: "400px", overflow: "auto", zIndex: 200,
+            maxHeight: "400px", overflow: "auto",
         }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center",
                 padding: "0.6rem 0.85rem", borderBottom: "2px solid var(--ink)", background: "var(--surface-2)" }}>
