@@ -42,12 +42,12 @@ export default function ProjectFormFields({ form, statuses, types, canEdit, onCh
             </Field>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
                 <Field label={t("project.status")}>
-                    <BrutalSelect value={form.status} disabled={dis} width="100%" minWidth="100%"
+                    <BrutalSelect listKey="project_statuses" value={form.status} disabled={dis} width="100%" minWidth="100%"
                         onChange={(v) => onChange("status", v)}
                         options={statusOpts.map((s) => ({ value: s, label: s }))} />
                 </Field>
                 <Field label={t("project.type")}>
-                    <BrutalSelect value={form.type} disabled={dis} width="100%" minWidth="100%"
+                    <BrutalSelect listKey="project_types" value={form.type} disabled={dis} width="100%" minWidth="100%"
                         onChange={(v) => onChange("type", v)}
                         options={[{ value: "", label: "—" }, ...typeOpts.map((x) => ({ value: x, label: x }))]} />
                 </Field>

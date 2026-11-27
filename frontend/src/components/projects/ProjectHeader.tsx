@@ -9,6 +9,8 @@ import ProjectMetaModal, { MetaKind } from "./ProjectMetaModal";
 import ProjectExport from "./ProjectExport";
 import { ProgressBar } from "../ui/ProgressBar";
 import BrutalSelect from "../ui/BrutalSelect";
+import ColorBadge from "../ui/ColorBadge";
+import { useConfigLists, listColors } from "../../hooks/useConfigLists";
 import { computeProgress } from "../../utils/progress";
 import { useModules } from "../../context/ModulesContext";
 import ConfirmModal from "../ui/ConfirmModal";
@@ -22,7 +24,6 @@ interface Props {
     onToggleCollapse: () => void;
 }
 
-const STATUSES = ["En étude", "En cours", "Terminé", "Archivé", "Annulé"];
 
 const STATUS_COLORS: Record<string, string> = {
     "En étude": "var(--accent)",
@@ -37,6 +38,7 @@ export default function ProjectHeader(props: Props): JSX.Element {
     const { t } = useTranslation();
     const { enabled } = useModules();
     const exportEnabled = enabled("export_pdf");
+    const configs = useConfigLists();
     const [status, setStatus] = useState(project.status);
     const [metaKind, setMetaKind] = useState<MetaKind | null>(null);
     const [collaborators, setCollaborators] = useState<ProjectCollaborator[] | null>(null);
@@ -63,8 +65,8 @@ export default function ProjectHeader(props: Props): JSX.Element {
                 <HeaderInfo project={project} status={status} milestones={milestones} onOpenMeta={setMetaKind} collapsed={collapsed} onToggleCollapse={onToggleCollapse} />
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "flex-end" }}>
                     {canEdit && (
-                        <BrutalSelect value={status} onChange={setPendingStatus} width="auto" minWidth="140px"
-                            options={STATUSES.map((s) => ({ value: s, label: s }))} />
+                        <BrutalSelect listKey="project_statuses" value={status} onChange={setPendingStatus} width="auto" minWidth="140px"
+                            options={(configs["project_statuses"] ?? []).map((st) => ({ value: st, label: st }))} />
                     )}
                     {exportEnabled && <ProjectExport projectId={project.id} />}
                 </div>
@@ -93,9 +95,7 @@ function HeaderInfo({ project, status, milestones, onOpenMeta, collapsed, onTogg
                     {collapsed ? <FiChevronRight size={18} /> : <FiChevronDown size={18} />}
                 </span>
                 <h1 style={{ fontSize: "1.875rem", fontWeight: 700, margin: 0 }}>{project.name}</h1>
-                <span className="badge" style={{ backgroundColor: STATUS_COLORS[status] ?? "var(--muted)" }}>
-                    {status}
-                </span>
+                <ColorBadge value={status} colors={listColors(useConfigLists(), "project_statuses")} fallback={STATUS_COLORS[status] ?? "var(--muted)"} />
                 {project.encrypted && (
                     <span className="badge" title={t("project.encryptedBadge")}
                         style={{ color: "var(--accent)", borderColor: "var(--accent)", background: "transparent" }}>

@@ -20,6 +20,18 @@ export function refreshConfigLists(): void {
     pending = null;
 }
 
+// Couleurs attribuées aux éléments d'une liste (stockées dans la config "<key>__colors")
+export function listColors(configs: Record<string, string[]>, key: string): Record<string, string> {
+    const raw = configs[key + "__colors"]?.[0];
+    if (!raw) return {};
+    try {
+        const v: unknown = JSON.parse(raw);
+        return typeof v === "object" && v !== null ? (v as Record<string, string>) : {};
+    } catch {
+        return {};
+    }
+}
+
 export function useConfigLists(): Record<string, string[]> {
     const [configs, setConfigs] = useState<Record<string, string[]>>(cache ?? {});
     useEffect(() => {

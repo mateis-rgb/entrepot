@@ -17,7 +17,7 @@ function CollapseButton({ collapsed, left, onToggle }: { collapsed: boolean; lef
         <button onClick={onToggle} title={collapsed ? t("nav.expand") : t("nav.collapse")}
             aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
             style={{
-                position: "fixed", left: `${left - 15}px`, top: "43px", transform: "translateY(-50%)", zIndex: 60, /* en haut, aligné sur le logo */
+                position: "fixed", left: `${left - 5}px`, top: "50%", transform: "translateY(-50%)", zIndex: 400, /* au milieu, décalé à droite de la bordure */
                 width: "30px", height: "30px", padding: 0, display: "flex", alignItems: "center", justifyContent: "center",
                 background: "var(--surface)", border: "2px solid var(--ink)", boxShadow: "3px 3px 0 var(--ink)",
                 cursor: "pointer", color: "var(--text)",
@@ -65,7 +65,7 @@ export default function Layout({ children }: { children: ReactNode }): JSX.Eleme
             {/* Sidebar fixe : toujours visible, ne scrolle pas avec le canva (rétractable) */}
             <div style={{
                 position: "fixed", left: 0, top: 0, bottom: 0,
-                width: `${sidebarW}px`, height: "100vh", zIndex: 50,
+                width: `${sidebarW}px`, height: "100vh", zIndex: 300, // au-dessus du canva pour que le volet notif passe par-dessus
                 transition: "width var(--dur-old) var(--ease-old)",
             }}>
                 <Sidebar user={user} collapsed={collapsed} onLogout={handleLogout} onOpenPalette={() => setPaletteOpen(true)} />

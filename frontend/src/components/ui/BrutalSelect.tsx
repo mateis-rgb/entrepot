@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiCheck, FiChevronDown } from "react-icons/fi";
+import { useConfigLists, listColors } from "../../hooks/useConfigLists";
 
 export interface SelectOption { value: string; label: string; }
 
@@ -15,9 +16,14 @@ interface Props {
     height?: string;
     width?: string;
     disabled?: boolean;
+    listKey?: string; // clé de liste config : affiche la couleur attribuée à chaque option
 }
 
-function OptionRow(p: { opt: SelectOption; active: boolean; selected: boolean; onPick: () => void; onHover: () => void }): JSX.Element {
+function ColorDot({ color }: { color: string }): JSX.Element {
+    return <span style={{ width: "12px", height: "12px", background: color, border: "2px solid var(--ink)", flexShrink: 0 }} />;
+}
+
+function OptionRow(p: { opt: SelectOption; active: boolean; selected: boolean; color?: string; onPick: () => void; onHover: () => void }): JSX.Element {
     return (
         <div
             onClick={p.onPick}
@@ -32,6 +38,7 @@ function OptionRow(p: { opt: SelectOption; active: boolean; selected: boolean; o
             <span style={{ width: "16px", flexShrink: 0, display: "inline-flex" }}>
                 {p.selected && <FiCheck size={14} strokeWidth={3} />}
             </span>
+            {p.color !== undefined && <ColorDot color={p.color} />}
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.opt.label}</span>
         </div>
     );
@@ -40,7 +47,7 @@ function OptionRow(p: { opt: SelectOption; active: boolean; selected: boolean; o
 interface DropdownPos { top: number; bottom: number; left: number; width: number; up: boolean; }
 
 function OptionDropdown(p: {
-    options: SelectOption[]; value: string; highlight: number; pos: DropdownPos;
+    options: SelectOption[]; value: string; highlight: number; pos: DropdownPos; colors?: Record<string, string>;
     onPick: (v: string) => void; onHover: (i: number) => void;
 }): JSX.Element {
     return createPortal(
@@ -58,7 +65,7 @@ function OptionDropdown(p: {
             }}
         >
             {p.options.map((o, i) => (
-                <OptionRow key={o.value} opt={o} active={i === p.highlight} selected={o.value === p.value}
+                <OptionRow key={o.value} opt={o} active={i === p.highlight} selected={o.value === p.value} color={p.colors?.[o.value]}
                     onPick={() => p.onPick(o.value)} onHover={() => p.onHover(i)} />
             ))}
         </div>,
@@ -67,7 +74,7 @@ function OptionDropdown(p: {
 }
 
 function SelectButton(p: {
-    label: string; open: boolean; disabled: boolean; height: string; ariaLabel?: string;
+    label: string; color?: string; open: boolean; disabled: boolean; height: string; ariaLabel?: string;
     onClick: () => void; onKey: (e: React.KeyboardEvent) => void;
 }): JSX.Element {
     return (
@@ -85,7 +92,10 @@ function SelectButton(p: {
                 backgroundImage: "none", paddingRight: "0.7rem", opacity: p.disabled ? 0.6 : 1,
             }}
         >
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>
+            <span style={{ display: "flex", alignItems: "center", gap: "0.45rem", overflow: "hidden" }}>
+                {p.color !== undefined && <ColorDot color={p.color} />}
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>
+            </span>
             <FiChevronDown size={18} style={{ flexShrink: 0, transform: p.open ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }} />
         </button>
     );
@@ -184,19 +194,21 @@ function useSelectState(value: string, onChange: (v: string) => void, options: S
     return { ref, open, highlight, pos, toggle, setOpen, setHighlight, pick, onKey };
 }
 
-export default function BrutalSelect({ value, onChange, options, ariaLabel, minWidth = "150px", height = "40px", width, disabled = false }: Props): JSX.Element {
+export default function BrutalSelect({ value, onChange, options, ariaLabel, minWidth = "150px", height = "40px", width, disabled = false, listKey }: Props): JSX.Element {
     const s = useSelectState(value, onChange, options, disabled);
+    const configs = useConfigLists();
+    const colors = listKey !== undefined ? listColors(configs, listKey) : undefined;
     const current = options.find((o) => o.value === value);
     return (
         <div ref={(el) => { s.ref.current = el; }} style={{ minWidth, width }}>
             <SelectButton
-                label={current !== undefined ? current.label : value}
+                label={current !== undefined ? current.label : value} color={current !== undefined ? colors?.[current.value] : undefined}
                 open={s.open} disabled={disabled} height={height} ariaLabel={ariaLabel}
                 onClick={s.toggle}
                 onKey={s.onKey}
             />
             {s.open && !disabled && (
-                <OptionDropdown options={options} value={value} highlight={s.highlight} pos={s.pos}
+                <OptionDropdown options={options} value={value} highlight={s.highlight} pos={s.pos} colors={colors}
                     onPick={s.pick} onHover={s.setHighlight} />
             )}
         </div>

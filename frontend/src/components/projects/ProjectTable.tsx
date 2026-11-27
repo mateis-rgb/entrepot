@@ -3,6 +3,8 @@ import { useTranslation } from "../../i18n/I18nContext";
 import { useNavigate } from "react-router-dom";
 import { Project } from "../../types";
 import { ProgressBar } from "../ui/ProgressBar";
+import ColorBadge from "../ui/ColorBadge";
+import { useConfigLists, listColors } from "../../hooks/useConfigLists";
 import { computeProgress } from "../../utils/progress";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -20,6 +22,7 @@ interface Props {
 export default function ProjectTable({ projects }: Props): JSX.Element {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const statusColors = listColors(useConfigLists(), "project_statuses");
     return (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -42,9 +45,7 @@ export default function ProjectTable({ projects }: Props): JSX.Element {
                             <td className="table-cell" style={{ fontWeight: 600 }}>{p.name}</td>
                             <td className="table-cell">{p.client || "—"}</td>
                             <td className="table-cell">
-                                <span className="badge" style={{ backgroundColor: STATUS_COLORS[p.status] ?? "var(--surface-2)", color: "white" }}>
-                                    {p.status}
-                                </span>
+                                <ColorBadge value={p.status} colors={statusColors} fallback={STATUS_COLORS[p.status] ?? "var(--surface-2)"} />
                             </td>
                             <td className="table-cell">{p.type || "—"}</td>
                             <td className="table-cell"><ProgressBar value={computeProgress(p.startDate, p.endDate, [])} width={80} /></td>

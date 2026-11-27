@@ -2,6 +2,7 @@ import { FiEdit3 } from "react-icons/fi";
 // Section listes modifiables : badges (colorés si couleur attribuée) + ouverture du modal d'édition (Power of 10 R4)
 import { useTranslation } from "../../i18n/I18nContext";
 import { useModules } from "../../context/ModulesContext";
+import { textOnColor } from "../../utils/color";
 
 export const CONFIG_KEYS: Record<string, string> = {
     project_statuses: "settings.lists.projectStatuses",
@@ -21,14 +22,6 @@ export function parseColors(raw: string | undefined): Record<string, string> {
     }
 }
 
-function textOn(bg: string): string {
-    const m = /^#([0-9a-f]{6})$/i.exec(bg);
-    if (!m || m[1] === undefined) return "#000";
-    const n = parseInt(m[1], 16);
-    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#000" : "#fff";
-}
-
 interface Props {
     configs: Record<string, string[]>;
     onEditList: (key: string) => void;
@@ -46,7 +39,13 @@ export default function ConfigListsSection({ configs, onEditList }: Props): JSX.
                 return (
                     <div key={key} style={{ marginBottom: "1rem", paddingBottom: "1rem", borderBottom: "1px solid var(--surface-2)" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <strong>{t(labelKey)}</strong>
+                            <strong style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>{t(labelKey)}
+                                {(configs[`${key}__colorizable`]?.[0] ?? "") === "1" && (
+                                    <span className="badge" style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)", fontSize: "0.65rem" }}>
+                                        {t("settings.lists.colorized")}
+                                    </span>
+                                )}
+                            </strong>
                             <button className="btn-secondary" onClick={() => onEditList(key)}>
                                 {t("common.edit")}
                             </button>
@@ -57,7 +56,7 @@ export default function ConfigListsSection({ configs, onEditList }: Props): JSX.
                                 return (
                                     <span key={v} className="badge"
                                         style={c !== null
-                                            ? { backgroundColor: c, color: textOn(c) }
+                                            ? { backgroundColor: c, color: textOnColor(c) }
                                             : { backgroundColor: "var(--surface-2)", color: "var(--text)" }}>
                                         {v}
                                     </span>

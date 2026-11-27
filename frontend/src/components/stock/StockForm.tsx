@@ -54,13 +54,13 @@ function initialForm(initial: StockItem | null): FormState {
 }
 
 // Select alimenté par une liste modifiable (config) ; la valeur courante est toujours proposée (édition)
-function ConfigSelect({ label, value, options, allowEmpty, onChange }: {
-    label: string; value: string; options: string[]; allowEmpty: boolean; onChange: (v: string) => void;
+function ConfigSelect({ label, value, options, allowEmpty, listKey, onChange }: {
+    label: string; value: string; options: string[]; allowEmpty: boolean; listKey: string; onChange: (v: string) => void;
 }): JSX.Element {
     const opts = value !== "" && !options.includes(value) ? [value, ...options] : options;
     return (
         <Field label={label}>
-            <BrutalSelect value={value} onChange={onChange}
+            <BrutalSelect listKey={listKey} value={value} onChange={onChange}
                 options={[
                     ...(allowEmpty ? [{ value: "", label: "—" }] : []),
                     ...opts.map((o) => ({ value: o, label: o })),
@@ -108,9 +108,9 @@ function FormFields({ form, busy, editing, configs, icon, onOpenPicker, onSet, o
             <Field label={t("stock.quantity")}>
                 <input className="input" type="number" step="0.01" value={form.quantity} onChange={(e) => onSet("quantity", e.target.value)} />
             </Field>
-            <ConfigSelect label={t("stock.unit")} value={form.unit} options={configs["stock_units"] ?? []}
+            <ConfigSelect label={t("stock.unit")} value={form.unit} options={configs["stock_units"] ?? []} listKey="stock_units"
                 allowEmpty={false} onChange={(v) => onSet("unit", v)} />
-            <ConfigSelect label={t("stock.category")} value={form.category} options={configs["stock_categories"] ?? []}
+            <ConfigSelect label={t("stock.category")} value={form.category} options={configs["stock_categories"] ?? []} listKey="stock_categories"
                 allowEmpty onChange={(v) => onSet("category", v)} />
             <Field label={t("stock.supplier")}>
                 <input className="input" value={form.supplier} onChange={(e) => onSet("supplier", e.target.value)} />
@@ -118,7 +118,7 @@ function FormFields({ form, busy, editing, configs, icon, onOpenPicker, onSet, o
             <Field label={t("stock.purchasePrice")}>
                 <input className="input" type="number" step="0.01" value={form.purchasePrice} onChange={(e) => onSet("purchasePrice", e.target.value)} />
             </Field>
-            <ConfigSelect label={t("stock.location")} value={form.location} options={configs["stock_locations"] ?? []}
+            <ConfigSelect label={t("stock.location")} value={form.location} options={configs["stock_locations"] ?? []} listKey="stock_locations"
                 allowEmpty onChange={(v) => onSet("location", v)} />
             <Field label={t("stock.minThreshold")}>
                 <input className="input" type="number" step="0.01" value={form.minThreshold} onChange={(e) => onSet("minThreshold", e.target.value)} />

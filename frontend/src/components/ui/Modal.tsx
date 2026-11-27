@@ -17,7 +17,7 @@ export default function Modal({ title, onClose, maxWidth, wide = false, actions,
     const { t } = useTranslation();
     return (
         <div className={fullscreen ? "modal-backdrop fs" : "modal-backdrop"} onClick={onClose}>
-            <div className={(fullscreen ? "modal modal-fs" : "") + (wide ? " modal-wide" : " modal")} style={wide || fullscreen ? undefined : { maxWidth: maxWidth ?? "560px" }} onClick={(e) => e.stopPropagation()}>
+            <div className={"modal" + (wide ? " modal-wide" : "") + (fullscreen ? " modal-fs" : "")} style={wide || fullscreen ? undefined : { maxWidth: maxWidth ?? "560px" }} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "1rem" }}>
                     <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 700, textTransform: "uppercase" }}>{title}</h3>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>

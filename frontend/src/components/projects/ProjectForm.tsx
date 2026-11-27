@@ -101,7 +101,7 @@ export default function ProjectForm({ onCreated, onError }: Props): JSX.Element 
             
             <div>
                 <label className="label">{t("settings.lists.projectTypes")}</label>
-                <BrutalSelect value={type} onChange={setType} options={[{ value: "", label: "—" }, ...typeOptions.map((o) => ({ value: o, label: o }))]} />
+                <BrutalSelect listKey="project_types" value={type} onChange={setType} options={[{ value: "", label: "—" }, ...typeOptions.map((o) => ({ value: o, label: o }))]} />
             </div>
 
             {templatesOn && <TemplatePicker templates={templates} value={templateId} onChange={setTemplateId} />}

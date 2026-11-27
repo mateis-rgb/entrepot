@@ -47,11 +47,11 @@ export default function StockFilters(p: Props): JSX.Element {
     return (
         <div style={{ display: "flex", alignItems: "flex-end", gap: "0.75rem", flexWrap: "wrap", marginBottom: "1rem" }}>
             <FilterField label={t("stock.category")}>
-                <BrutalSelect value={p.category} onChange={p.onCategory} options={toOptions(t("stock.allCategories"), p.categories)}
+                <BrutalSelect listKey="stock_categories" value={p.category} onChange={p.onCategory} options={toOptions(t("stock.allCategories"), p.categories)}
                     ariaLabel={t("stock.category")} minWidth="150px" />
             </FilterField>
             <FilterField label={t("stock.location")}>
-                <BrutalSelect value={p.location} onChange={p.onLocation} options={toOptions(t("stock.allLocations"), p.locations)}
+                <BrutalSelect listKey="stock_locations" value={p.location} onChange={p.onLocation} options={toOptions(t("stock.allLocations"), p.locations)}
                     ariaLabel={t("stock.location")} minWidth="150px" />
             </FilterField>
             <FilterField label={t("stock.dispo")}>

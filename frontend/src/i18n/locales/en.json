@@ -198,7 +198,8 @@
             "addItem": "Add item",
             "itemName": "Item name",
             "itemColor": "Color",
-            "emptyList": "No item"
+            "emptyList": "No item",
+            "colorized": "colorized"
         },
         "subtitle2": "Preferences · Configuration · Access"
     },

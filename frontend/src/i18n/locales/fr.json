@@ -198,7 +198,8 @@
             "addItem": "Ajouter un élément",
             "itemName": "Nom de l'élément",
             "itemColor": "Couleur",
-            "emptyList": "Aucun élément"
+            "emptyList": "Aucun élément",
+            "colorized": "colorisée"
         },
         "subtitle2": "Préférences · Configuration · Accès"
     },
