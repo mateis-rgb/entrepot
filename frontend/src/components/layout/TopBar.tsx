@@ -17,7 +17,7 @@ export default function TopBar({ onOpenPalette, collapsed, onToggleSidebar }: Pr
         <header style={{
             display: "flex", alignItems: "center", gap: "1rem",
             padding: "0.75rem 2rem", borderBottom: "3px solid var(--ink)",
-            background: "var(--surface)", position: "sticky", top: 0, zIndex: 100,
+            background: "var(--surface)", flexShrink: 0, /* hauteur fixe, le canva prend le reste */
         }}>
             <button className="btn-ghost" onClick={onToggleSidebar}
                 title={collapsed ? t("nav.expand") : t("nav.collapse")}

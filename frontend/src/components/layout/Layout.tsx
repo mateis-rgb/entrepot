@@ -44,7 +44,7 @@ export default function Layout({ children }: { children: ReactNode }): JSX.Eleme
     if (user === null) return <>{children}</>;
 
     return (
-        <div style={{ minHeight: "100vh" }}>
+        <div style={{ height: "100vh", overflow: "hidden" }}> /* shell fixe : plus de scroll de page, seul le canva scrolle */
             {/* Sidebar fixe : toujours visible, ne scrolle pas avec la page (rétractable) */}
             <div style={{
                 position: "fixed", left: 0, top: 0, bottom: 0,
@@ -54,9 +54,9 @@ export default function Layout({ children }: { children: ReactNode }): JSX.Eleme
                 <Sidebar user={user} collapsed={collapsed} onLogout={handleLogout} />
             </div>
             {/* Contenu décalé à droite de la sidebar */}
-            <div style={{ marginLeft: `${sidebarW}px`, transition: "margin-left var(--dur-old) var(--ease-old)", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+            <div style={{ marginLeft: `${sidebarW}px`, transition: "margin-left var(--dur-old) var(--ease-old)", display: "flex", flexDirection: "column", height: "100vh" }}>
                 <TopBar onOpenPalette={() => setPaletteOpen(true)} collapsed={collapsed} onToggleSidebar={toggleSidebar} />
-                <main className="fade-up" style={{ flex: 1, padding: "1.75rem 2rem" }}>
+                <main className="fade-up" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "1.75rem 2rem" }}> /* canva = hauteur fenêtre - topbar */
                     {children}
                 </main>
             </div>
