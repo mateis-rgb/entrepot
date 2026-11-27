@@ -53,6 +53,8 @@
 
 * { box-sizing: border-box; }
 
+html, body, #root { height: 100%; }
+body { overflow: hidden; } /* plus de scroll global : seul le canva (main) scrolle */
 html, body {
     margin: 0;
     padding: 0;

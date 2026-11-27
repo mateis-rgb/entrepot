@@ -1,4 +1,3 @@
-import { FiArrowRight } from "react-icons/fi";
 // Tableau des projets (Power of 10 R4)
 import { useTranslation } from "../../i18n/I18nContext";
 import { useNavigate } from "react-router-dom";
@@ -50,13 +49,10 @@ export default function ProjectTable({ projects }: Props): JSX.Element {
                             <td className="table-cell">{p.type || "—"}</td>
                             <td className="table-cell"><ProgressBar value={computeProgress(p.startDate, p.endDate, [])} width={80} /></td>
                             <td className="table-cell">{p.budget !== null ? `${p.budget} €` : "—"}</td>
-                            <td className="table-cell" style={{ fontWeight: 600 }}>
-                                Voir <FiArrowRight style={{ verticalAlign: "middle" }} />
-                            </td>
                         </tr>
                     ))}
                     {projects.length === 0 && (
-                        <tr><td className="table-cell" colSpan={7} style={{ textAlign: "center", color: "var(--muted)" }}>Aucun projet</td></tr>
+                        <tr><td className="table-cell" colSpan={6} style={{ textAlign: "center", color: "var(--muted)" }}>Aucun projet</td></tr>
                     )}
                 </tbody>
             </table>
