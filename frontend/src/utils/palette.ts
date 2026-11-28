@@ -3,11 +3,12 @@ import { textOnColor } from "./color";
 
 export const APP_PALETTE_COLORS = ["#ffd600", "#ff6b9d", "#4d9fff", "#3ddc68", "#b967ff", "#ff8c1a"];
 
-// Présélections proposées dans settings/apparence : vives, saturées, flat (même famille que les palettes)
+// Présélections proposées dans settings/apparence : les 24 patches du ColorChecker Classic (X-Rite)
 export const PRESET_COLORS = [
-    "#ffd600", "#ff6b9d", "#4d9fff", "#3ddc68", "#b967ff", "#ff8c1a",
-    "#ff4d4d", "#00c2a8", "#ff9f1c", "#2ec4b6", "#e71d36", "#011627",
-    "#8ac926", "#6a4c93", "#1982c4", "#ffca3a", "#ff595e", "#35d0ba",
+    "#735244", "#c29682", "#627a9f", "#576c43", "#8580b1", "#67bdaa", // peau sombre/claire, ciel, feuillage, fleur bleue, vert bleuté
+    "#d67e2c", "#505ba6", "#c15a63", "#5e3c6c", "#9dbc40", "#e0a32e", // orange, bleu violacé, rouge modéré, violet, vert jaune, jaune orangé
+    "#383d96", "#469449", "#af363c", "#e7c71f", "#bb5695", "#0885a1", // bleu, vert, rouge, jaune, magenta, cyan
+    "#f3f3f2", "#a7a7a5", "#808080", "#545454", "#333333", "#1e1e1e", // blanc, neutres 8/6.5/5/3.5, noir
 ];
 
 export function randomPaletteColor(): string {

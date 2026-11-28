@@ -114,11 +114,7 @@ export default function AppearanceSection(): JSX.Element {
                     </button>
                 ))}
             </div>
-            {theme === "system" && (
-                <p className="mono" style={{ marginTop: "0.75rem", fontSize: "0.72rem", color: "var(--muted)" }}>
-                    <span className="ic"><FiArrowRight /> {resolvedTheme === "dark" ? "sombre" : "clair"}</span>
-                </p>
-            )}
+			
             {showCustom && (
                 <CustomPaletteModal onClose={() => setShowCustom(false)}
                     onAdded={(id) => { setCustoms(getCustomPalettes()); setPalette(id); setShowCustom(false); }} />
