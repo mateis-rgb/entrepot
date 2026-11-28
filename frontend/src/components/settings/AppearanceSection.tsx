@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FiArrowRight, FiPlus } from "react-icons/fi";
+import { FiPlus } from "react-icons/fi";
 // Onglet Apparence - palettes (+ custom via bouton "+") + thème clair/sombre/système (Power of 10 R4)
 import { useTheme } from "../../context/AppContext";
 import { useTranslation } from "../../i18n/I18nContext";
@@ -74,7 +74,7 @@ function CustomPaletteModal({ onClose, onAdded }: { onClose: () => void; onAdded
 }
 
 export default function AppearanceSection(): JSX.Element {
-    const { palette, setPalette, theme, setTheme, resolvedTheme } = useTheme();
+    const { palette, setPalette, theme, setTheme } = useTheme();
     const { t } = useTranslation();
     const [showCustom, setShowCustom] = useState(false);
     const [customs, setCustoms] = useState(() => getCustomPalettes());
@@ -114,11 +114,6 @@ export default function AppearanceSection(): JSX.Element {
                     </button>
                 ))}
             </div>
-            {theme === "system" && (
-                <p className="mono" style={{ marginTop: "0.75rem", fontSize: "0.72rem", color: "var(--muted)" }}>
-                    <span className="ic"><FiArrowRight /> {resolvedTheme === "dark" ? "sombre" : "clair"}</span>
-                </p>
-            )}
             {showCustom && (
                 <CustomPaletteModal onClose={() => setShowCustom(false)}
                     onAdded={(id) => { setCustoms(getCustomPalettes()); setPalette(id); setShowCustom(false); }} />
