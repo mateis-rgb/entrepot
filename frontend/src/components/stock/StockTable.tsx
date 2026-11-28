@@ -7,6 +7,8 @@ import ConfirmModal from "../ui/ConfirmModal";
 import { StockItem, AvailabilityEntry } from "../../types";
 import { StockSort, StockSortKey } from "../../hooks/useStockQuery";
 import StockIcon from "./StockIcon";
+import ColorBadge from "../ui/ColorBadge";
+import { useConfigLists, listColors } from "../../hooks/useConfigLists";
 import { api } from "../../services/api";
 
 interface Props {
@@ -44,6 +46,8 @@ function SortTh(p: { label: string; k: StockSortKey; sort: StockSort; onSort: (k
 
 function StockRow({ item, avail: a, canEdit, onDelete, onEdit }: RowProps): JSX.Element {
     const { t } = useTranslation();
+    const catColors = listColors(useConfigLists(), "stock_categories");
+    const locColors = listColors(useConfigLists(), "stock_locations");
     const navigate = useNavigate();
     const isLow = item.quantity <= item.minThreshold;
     const unavailable = a !== undefined && a.reserved > 0 && a.available <= 0;
@@ -80,8 +84,8 @@ function StockRow({ item, avail: a, canEdit, onDelete, onEdit }: RowProps): JSX.
                     </span>
                 )}
             </td>
-            <td className="table-cell">{item.category || "—"}</td>
-            <td className="table-cell">{item.location || "—"}</td>
+            <td className="table-cell"><ColorBadge value={item.category || "—"} colors={catColors} /></td>
+            <td className="table-cell"><ColorBadge value={item.location || "—"} colors={locColors} /></td>
             <td className="table-cell">{item.minThreshold}</td>
             <td className="table-cell">{item.purchasePrice !== null ? `${item.purchasePrice} €` : "—"}</td>
             {canEdit && (

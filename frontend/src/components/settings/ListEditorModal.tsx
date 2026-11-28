@@ -6,6 +6,7 @@ import { api } from "../../services/api";
 import { refreshConfigLists } from "../../hooks/useConfigLists";
 import Modal from "../ui/Modal";
 import BrutalCheckbox from "../ui/BrutalCheckbox";
+import { randomPaletteColor } from "../../utils/palette";
 
 interface Item { name: string; color: string; }
 
@@ -41,8 +42,14 @@ function ItemRow({ item, showColor, onChange, onRemove }: {
 
 export default function ListEditorModal({ listKey, label, values, colorizable, colors, onClose, onSaved }: Props): JSX.Element {
     const { t } = useTranslation();
-    const [items, setItems] = useState<Item[]>(() => values.map((v) => ({ name: v, color: colors[v] ?? "#ffd400" })));
+    const [items, setItems] = useState<Item[]>(() => values.map((v) => ({ name: v, color: colors[v] ?? randomPaletteColor() })));
     const [colorizableOn, setColorizableOn] = useState(colorizable);
+
+    // Coche colorisable : couleur random (palette de l'app) pour les éléments qui n'en ont pas
+    const toggleColorizable = (on: boolean): void => {
+        setColorizableOn(on);
+        if (on) setItems((arr) => arr.map((it) => (colors[it.name] !== undefined ? it : { ...it, color: randomPaletteColor() })));
+    };
 
     const setItem = (i: number, patch: Partial<Item>): void => {
         setItems((arr) => arr.map((it, j) => (j === i ? { ...it, ...patch } : it)));
@@ -64,7 +71,7 @@ export default function ListEditorModal({ listKey, label, values, colorizable, c
     const title = (
         <span style={{ display: "flex", alignItems: "center", gap: "0.9rem", flexWrap: "wrap" }}>
             {label}
-            <BrutalCheckbox checked={colorizableOn} onChange={setColorizableOn} label={t("settings.lists.colorizable")} />
+            <BrutalCheckbox checked={colorizableOn} onChange={toggleColorizable} label={t("settings.lists.colorizable")} />
         </span>
     );
 
@@ -81,7 +88,7 @@ export default function ListEditorModal({ listKey, label, values, colorizable, c
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginTop: "1.25rem" }}>
                     <button type="button" className="btn-secondary"
-                        onClick={() => setItems((a) => [...a, { name: "", color: "#ffd400" }])}>
+                        onClick={() => setItems((a) => [...a, { name: "", color: randomPaletteColor() }])}>
                         <span className="ic"><FiPlus /> {t("settings.lists.addItem")}</span>
                     </button>
                     <div style={{ display: "flex", gap: "0.5rem" }}>

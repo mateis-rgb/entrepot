@@ -232,7 +232,11 @@
         "themeLight": "Clair",
         "themeDark": "Sombre",
         "themeSystem": "Système",
-        "palette": "Palette"
+        "palette": "Palette",
+        "addColor": "Ajouter une couleur",
+        "customColorTitle": "Nouvelle couleur",
+        "colorName": "Nom (optionnel)",
+        "presets": "Présélections"
     },
     "dashboard": {
         "kpiProjects": "Projets total",

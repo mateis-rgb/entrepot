@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiAlertTriangle, FiArrowRight } from "react-icons/fi";
 import { useTranslation } from "../i18n/I18nContext";
+import ColorBadge from "../components/ui/ColorBadge";
+import { useConfigLists, listColors } from "../hooks/useConfigLists";
 import { useModules } from "../context/ModulesContext";
 import { api } from "../services/api";
 import { Planning, PlanningMilestone, PlanningProject, StockConflict } from "../types";
@@ -96,6 +98,7 @@ const LABEL_STYLE: React.CSSProperties = {
 };
 
 function ProjectLabel({ g }: { g: ProjectGroup }): JSX.Element {
+    const statusColors = listColors(useConfigLists(), "project_statuses");
     const dates = g.start !== null && g.end !== null
         ? `${fmtDate(new Date(g.start).toISOString())} - ${fmtDate(new Date(g.end).toISOString())}`
         : null;
@@ -105,9 +108,7 @@ function ProjectLabel({ g }: { g: ProjectGroup }): JSX.Element {
                 <Link to={`/projects/${g.projectId}`} style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--ink)", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {g.projectName}
                 </Link>
-                <span className="mono" style={{ fontSize: "0.6rem", color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.06em", flexShrink: 0, fontWeight: 700 }}>
-                    {g.projectStatus}
-                </span>
+                <ColorBadge value={g.projectStatus} colors={statusColors} />
             </span>
             <ProgressBar value={g.progress} width={64} />
             <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.35rem" }}>

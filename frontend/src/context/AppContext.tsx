@@ -2,8 +2,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { AuthUser } from "../types";
 import { api } from "../services/api";
+import { customPaletteColor, accentInkFor } from "../utils/palette";
 
-type Palette = "yellow" | "pink" | "blue" | "green" | "violet" | "orange";
+type Palette = string; // ids standards ou "custom-<id>"
 type Theme = "dark" | "light" | "system";
 
 interface AuthContextType {
@@ -87,7 +88,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const apply = theme === "system" ? getSystemTheme() : theme;
         setResolvedTheme(apply);
-        document.documentElement.setAttribute("data-palette", palette);
+        const custom = customPaletteColor(palette);
+        if (custom !== null) {
+            document.documentElement.setAttribute("data-palette", "custom");
+            document.documentElement.style.setProperty("--accent", custom);
+            document.documentElement.style.setProperty("--accent-ink", accentInkFor(custom));
+        } else {
+            document.documentElement.setAttribute("data-palette", palette);
+            document.documentElement.style.removeProperty("--accent");
+            document.documentElement.style.removeProperty("--accent-ink");
+        }
         document.documentElement.setAttribute("data-theme", apply);
         localStorage.setItem("entrepot_palette", palette);
         localStorage.setItem("entrepot_theme", theme);
