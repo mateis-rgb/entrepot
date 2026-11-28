@@ -1,4 +1,5 @@
 import { FiX } from "react-icons/fi";
+import { createPortal } from "react-dom";
 // Modale générique néo-brutaliste (Power of 10 R4)
 import { ReactNode } from "react";
 import { useTranslation } from "../../i18n/I18nContext";
@@ -15,7 +16,8 @@ interface Props {
 
 export default function Modal({ title, onClose, maxWidth, wide = false, actions, fullscreen = false, children }: Props): JSX.Element {
     const { t } = useTranslation();
-    return (
+    // Portal sur body : un ancestor transformé (animation du main) rendrait le fixed relatif au canva
+    return createPortal(
         <div className={fullscreen ? "modal-backdrop fs" : "modal-backdrop"} onClick={onClose}>
             <div className={"modal" + (wide ? " modal-wide" : "") + (fullscreen ? " modal-fs" : "")} style={wide || fullscreen ? undefined : { maxWidth: maxWidth ?? "560px" }} onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "1rem" }}>
@@ -27,6 +29,7 @@ export default function Modal({ title, onClose, maxWidth, wide = false, actions,
                 </div>
                 {children}
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

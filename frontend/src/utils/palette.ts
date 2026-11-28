@@ -4,11 +4,12 @@ import { textOnColor } from "./color";
 export const APP_PALETTE_COLORS = ["#ffd600", "#ff6b9d", "#4d9fff", "#3ddc68", "#b967ff", "#ff8c1a"];
 
 // Présélections proposées dans settings/apparence : les 24 patches du ColorChecker Classic (X-Rite)
+// Présélections : ColorChecker Classic rendu plus pastel/vif (même esprit que les palettes de l'app)
 export const PRESET_COLORS = [
-    "#735244", "#c29682", "#627a9f", "#576c43", "#8580b1", "#67bdaa", // peau sombre/claire, ciel, feuillage, fleur bleue, vert bleuté
-    "#d67e2c", "#505ba6", "#c15a63", "#5e3c6c", "#9dbc40", "#e0a32e", // orange, bleu violacé, rouge modéré, violet, vert jaune, jaune orangé
-    "#383d96", "#469449", "#af363c", "#e7c71f", "#bb5695", "#0885a1", // bleu, vert, rouge, jaune, magenta, cyan
-    "#f3f3f2", "#a7a7a5", "#808080", "#545454", "#333333", "#1e1e1e", // blanc, neutres 8/6.5/5/3.5, noir
+    "#c48063", "#e0a78d", "#678bc3", "#8ebf60", "#918ad0", "#6edec6", // peau sombre/claire, ciel, feuillage, fleur bleue, vert bleuté
+    "#ff922c", "#8793df", "#e4606b", "#a454c5", "#d2ed7f", "#ffbb38", // orange, bleu violacé, rouge modéré, violet, vert jaune, jaune orangé
+    "#5b62e3", "#70da75", "#ef666d", "#ffde30", "#df5bad", "#1ad5ff", // bleu, vert, rouge, jaune, magenta, cyan
+    "#f3f3f2", "#a7a7a5", "#808080", "#545454", "#333333", "#1e1e1e", // blanc + neutres + noir (inchangés)
 ];
 
 export function randomPaletteColor(): string {
