@@ -484,7 +484,6 @@
         "subtitle": "All projects milestones and stock conflicts",
         "empty": "No milestone on any project.",
         "conflictsTitle": "Reservation conflicts",
-        "noConflicts": "No conflict: reserved equipment does not overlap between projects.",
         "conflictItem": "Conflicting item",
         "conflictOverlap": "Overlap",
         "vs": "vs",

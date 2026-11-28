@@ -15,7 +15,7 @@ import { computeProgress } from "../utils/progress";
 import { GanttView, DAY_MS, buildTicks, barGeom, computeGanttRange, GanttRange } from "../components/gantt/ganttUtils";
 
 const MIN_WIDTH = 600;
-const LABEL_W = "clamp(110px, 20vw, 190px)"; // colonne fluide selon la largeur de fenêtre
+const LABEL_W = "clamp(170px, 28vw, 300px)"; // colonne fluide, assez large pour le titre + statut
 
 type Range = GanttRange;
 
@@ -200,6 +200,13 @@ function PlanningTimeline({ data, view, onView }: TimelineProps): JSX.Element {
         ro.observe(el);
         return () => ro.disconnect();
     }, []);
+    // Au chargement / changement de vue : scroll horizontal pour centrer "aujourd'hui"
+    useEffect(() => {
+        const el = wrapRef.current;
+        if (el === null || wrapW === 0) return;
+        const todayX = (Math.min(100, Math.max(0, r.pct(Date.now()))) / 100) * r.width;
+        el.scrollLeft = Math.max(0, todayX - el.clientWidth / 2);
+    }, [data, view, wrapW]); // r dérive de data/view/wrapW
     const r = computeRange(groups, data.milestones, view, wrapW - 4); // grand écran = la timeline remplit la page
     const rangeEnd = r.rangeStart + r.rangeMs;
     const ticks = buildTicks(r.rangeStart, rangeEnd, view);
@@ -272,7 +279,7 @@ export default function PlanningPage(): JSX.Element {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "1.25rem", alignItems: "flex-start" }}>
                 <PlanningTimeline data={data} view={view} onView={setView} />
-                <ConflictsPanel conflicts={data.conflicts} />
+                {data.conflicts.length > 0 && <ConflictsPanel conflicts={data.conflicts} />}
             </div>
         </div>
     );

@@ -484,7 +484,6 @@
         "subtitle": "Jalons de tous les projets et conflits de stock",
         "empty": "Aucun jalon sur aucun projet.",
         "conflictsTitle": "Conflits de réservation",
-        "noConflicts": "Aucun conflit : le matériel réservé ne se chevauche pas entre projets.",
         "conflictItem": "Article en conflit",
         "conflictOverlap": "Chevauchement",
         "vs": "vs",
