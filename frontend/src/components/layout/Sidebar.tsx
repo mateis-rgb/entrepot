@@ -34,7 +34,7 @@ function LogoBox({ collapsed }: { collapsed: boolean }): JSX.Element {
         }}>
             <span className="rec-dot" />
             {!collapsed && (
-                <span style={{ fontWeight: 700, fontSize: "1.1rem", textTransform: "uppercase", letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
+                <span style={{ fontFamily: "var(--font-title)", fontSize: "1.05rem", textTransform: "uppercase", letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
                     L’<span style={{ color: "var(--accent)" }}>Entrepôt</span>
                 </span>
             )}

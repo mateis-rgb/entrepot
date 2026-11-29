@@ -27,6 +27,7 @@
     --shadow-sm: 4px 4px 0 var(--ink);
     --shadow-btn: 4px 4px 0 var(--ink);
     --font-ui: "Space Grotesk", system-ui, sans-serif;
+    --font-title: "Archivo Black", "Space Grotesk", sans-serif;
     --font-mono: "JetBrains Mono", monospace;
     /* animations old-gen (steps) réservées aux éléments rétractables : détail projet, sidebar */
     --dur-old: 0.12s;
@@ -320,6 +321,9 @@ tbody tr:hover { background: var(--surface-2); }
 }
 
 /* ===== TITRES ===== */
+h1, h2, h3, h4, .page-title {
+    font-family: var(--font-title);
+}
 .page-title {
     font-size: 2.2rem;
     font-weight: 700;
