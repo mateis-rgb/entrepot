@@ -4,7 +4,6 @@ import { FiAlertTriangle, FiCheckCircle, FiClipboard, FiExternalLink, FiSettings
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useTranslation } from "../../i18n/I18nContext";
-import Toast from "../ui/Toast";
 import { useLocalToast } from "../../hooks/useLocalToast";
 
 export interface UpdateInfo {
@@ -210,7 +209,7 @@ export default function UpdateSection(): JSX.Element {
     const [info, setInfo] = useState<UpdateInfo | null>(null);
     const [checking, setChecking] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
-    const { toast, showToast, dismissToast } = useLocalToast();
+    const { toastEl, showToast } = useLocalToast();
 
     const check = (): void => {
         setChecking(true);
@@ -247,7 +246,7 @@ export default function UpdateSection(): JSX.Element {
                 </div>
             )}
             <p style={{ color: "var(--muted)", fontSize: "0.78rem", marginTop: "0.6rem", marginBottom: 0 }}>{t("update.hint")}</p>
-            <Toast toast={toast} onDismiss={dismissToast} />
+            {toastEl}
             {modalOpen && info !== null && <UpdateModal info={info} steps={steps} onClose={() => setModalOpen(false)} />}
         </div>
     );

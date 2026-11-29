@@ -32,6 +32,41 @@ function computeRange(milestones: Milestone[], view: GanttView, minDate: string 
     return computeGanttRange(Math.min(...starts), Math.max(...ends), view, PAD_UNITS, Math.max(MIN_WIDTH, minWidth));
 }
 
+interface LanesProps {
+    milestones: Milestone[];
+    collapsed: Set<string>;
+    pct: (t: number) => number;
+    pctPerDay: number;
+    selectedId: string | null;
+    editMode: boolean;
+    onSelect: (id: string) => void;
+    onMove: (id: string, dayOffset: number) => void;
+    onResize: (id: string, side: ResizeSide, dayOffset: number) => void;
+    onToggleCollapse: (id: string) => void;
+}
+
+function GanttLanes(p: LanesProps): JSX.Element {
+    const flat = orderMilestones(p.milestones, p.collapsed);
+    const roots = rootIds(p.milestones);
+    const ccounts = childCounts(p.milestones);
+    return (
+        <>
+            {flat.map((fm, i, arr) => (
+                <GanttBar key={fm.m.id} milestone={fm.m} depth={fm.depth} pct={p.pct} pctPerDay={p.pctPerDay}
+                    isSel={fm.m.id === p.selectedId}
+                    // pas de ligne de séparation à l'intérieur d'un groupe parent + sous-jalons (même racine)
+                    showBorder={i < arr.length - 1 && roots.get(fm.m.id) !== roots.get(arr[i + 1]?.m.id ?? "")}
+                    canEdit={p.editMode} onSelect={p.onSelect} onMove={p.onMove} onResize={p.onResize}
+                    childCount={ccounts.get(fm.m.id) ?? 0}
+                    isCollapsed={p.collapsed.has(fm.m.id)}
+                    hiddenCount={p.collapsed.has(fm.m.id) ? countDescendants(p.milestones, fm.m.id) : 0}
+                    onToggleCollapse={() => p.onToggleCollapse(fm.m.id)}
+                />
+            ))}
+        </>
+    );
+}
+
 export default function GanttChart(props: Props): JSX.Element {
     const { milestones, selectedId, editMode, minDate, maxDate, onSelect, onMove, onResize, maxHeight } = props;
     const { t } = useTranslation();
@@ -74,31 +109,13 @@ export default function GanttChart(props: Props): JSX.Element {
                 <div style={{ position: "relative", width: `${r.width}px` }}>
                     {/* trait du jour courant sur toute la hauteur du planning (même style que le header) */}
                     <div style={{ position: "absolute", left: `${todayPct}%`, top: 0, bottom: 0, width: "2px", background: "var(--danger)", zIndex: 4, pointerEvents: "none" }} />
-                    {(() => {
-                        const flat = orderMilestones(milestones, collapsed);
-                        const roots = rootIds(milestones);
-                        const ccounts = childCounts(milestones);
-                        return (
-                            <>
-                                {flat.map((fm, i, arr) => (
-                                    <GanttBar key={fm.m.id} milestone={fm.m} depth={fm.depth} pct={r.pct} pctPerDay={r.pctPerDay}
-                                        isSel={fm.m.id === selectedId}
-                                        // pas de ligne de séparation à l'intérieur d'un groupe parent + sous-jalons (même racine)
-                                        showBorder={i < arr.length - 1 && roots.get(fm.m.id) !== roots.get(arr[i + 1]?.m.id ?? "")}
-                                        canEdit={editMode} onSelect={onSelect} onMove={onMove} onResize={onResize}
-                                        childCount={ccounts.get(fm.m.id) ?? 0}
-                                        isCollapsed={collapsed.has(fm.m.id)}
-                                        hiddenCount={collapsed.has(fm.m.id) ? countDescendants(milestones, fm.m.id) : 0}
-                                        onToggleCollapse={() => setCollapsed((prev) => {
-                                            const next = new Set(prev);
-                                            if (next.has(fm.m.id)) next.delete(fm.m.id); else next.add(fm.m.id);
-                                            return next;
-                                        })}
-                                    />
-                                ))}
-                            </>
-                        );
-                    })()}
+                    <GanttLanes milestones={milestones} collapsed={collapsed} pct={r.pct} pctPerDay={r.pctPerDay}
+                        selectedId={selectedId} editMode={editMode} onSelect={onSelect} onMove={onMove} onResize={onResize}
+                        onToggleCollapse={(id) => setCollapsed((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(id)) next.delete(id); else next.add(id);
+                            return next;
+                        })} />
                 </div>
             </div>
         </div>

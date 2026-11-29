@@ -15,6 +15,22 @@ interface Props {
     onChanged: () => void;
 }
 
+function LinksHead(): JSX.Element {
+    const { t } = useTranslation();
+    return (
+        <thead>
+            <tr>
+                <th className="table-header">{t("stock.article")}</th>
+                <th className="table-header">{t("stock.allocated")}</th>
+                <th className="table-header">{t("stock.consumed")}</th>
+                <th className="table-header">{t("stock.forecast")}</th>
+                <th className="table-header">{t("stock.affectation")}</th>
+                <th className="table-header"></th>
+            </tr>
+        </thead>
+    );
+}
+
 export default function StockLinksTable(props: Props): JSX.Element {
     const { t } = useTranslation();
     const { projectId, links, stockNames, milestones, canEdit, onChanged } = props;
@@ -47,16 +63,7 @@ export default function StockLinksTable(props: Props): JSX.Element {
         <>
         <div style={{ border: "2px solid var(--ink)", overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                    <tr>
-                        <th className="table-header">{t("stock.article")}</th>
-                        <th className="table-header">{t("stock.allocated")}</th>
-                        <th className="table-header">{t("stock.consumed")}</th>
-                        <th className="table-header">{t("stock.forecast")}</th>
-                        <th className="table-header">{t("stock.affectation")}</th>
-                        <th className="table-header"></th>
-                    </tr>
-                </thead>
+                <LinksHead />
                 <tbody>
                     {links.map((l) => (
                         <StockLinkRow key={l.stockItemId} link={l}

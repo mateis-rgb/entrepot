@@ -1,10 +1,9 @@
 // Section stockage des fichiers (settings/app, admin) - changement de chemin + migration avec progression (Power of 10 R4)
-import { useEffect, useState, useCallback } from "react";
+import { ReactNode, useEffect, useState, useCallback } from "react";
 import { useTranslation } from "../../i18n/I18nContext";
 import { api } from "../../services/api";
 import { AppNotification } from "../../context/NotificationContext";
 import ConfirmModal from "../ui/ConfirmModal";
-import Toast, { ToastData } from "../ui/Toast";
 import { useLocalToast } from "../../hooks/useLocalToast";
 
 interface StorageInfo {
@@ -69,9 +68,8 @@ interface ViewProps {
     confirmOpen: boolean;
     notifId: string | null;
     progress: number;
-    toast: ToastData | null;
+    toastEl: ReactNode;
     target: string;
-    onToastDismiss: () => void;
     onPath: (p: string) => void;
     onSaveClick: () => void;
     onConfirm: () => void;
@@ -110,7 +108,7 @@ function StorageView(p: ViewProps): JSX.Element {
                 />
             )}
             {p.notifId !== null && <ProgressModal progress={p.progress} title={t("app.migratingTitle")} />}
-            <Toast toast={p.toast} onDismiss={p.onToastDismiss} />
+            {p.toastEl}
         </div>
     );
 }
@@ -120,7 +118,7 @@ export default function StorageSection(): JSX.Element {
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [notifId, setNotifId] = useState<string | null>(null);
-    const { toast, showToast, dismissToast } = useLocalToast();
+    const { toastEl, showToast } = useLocalToast();
 
     const onDone = useCallback((n: AppNotification): void => {
         setNotifId(null);
@@ -148,8 +146,7 @@ export default function StorageSection(): JSX.Element {
     return (
         <StorageView
             info={info} path={path} busy={busy} confirmOpen={confirmOpen}
-            notifId={notifId} progress={progress} toast={toast} target={target}
-            onToastDismiss={dismissToast}
+            notifId={notifId} progress={progress} toastEl={toastEl} target={target}
             onPath={setPath}
             onSaveClick={() => setConfirmOpen(true)}
             onConfirm={startMigration}
