@@ -12,10 +12,11 @@ import { UserRole } from "@prisma/client";
 
 export const authRouter = Router();
 
-// Rate limiting : 5 tentatives / 15 min sur login et register
+// Rate limiting : 5 tentatives / 15 min sur login et register (surcharge possible via AUTH_RATE_LIMIT_MAX, ex: tests)
+const authLimiterMax = Number.parseInt(process.env.AUTH_RATE_LIMIT_MAX ?? "5", 10);
 const authLimiter = RateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 5,
+    max: Number.isNaN(authLimiterMax) ? 5 : authLimiterMax,
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, error: "Trop de tentatives, réessaie dans 15 min." },
