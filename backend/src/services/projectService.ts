@@ -1,5 +1,8 @@
 // Service Projets - Power of 10 : chaque fonction < 60 lignes, pas de récursivité
+import { randomBytes } from "crypto";
 import { getPrisma } from "../config/prisma";
+import { UserRole } from "@prisma/client";
+import { projectAccessWhere } from "../middleware/access";
 import { assert, boundedForEach } from "../utils/power10";
 import { ProjectDTO } from "../types";
 import { logActivity } from "./activityService";
@@ -62,7 +65,9 @@ export async function createProject(
     const prisma = getPrisma();
 
     // Projet chiffré : data key aléatoire, stockée en BDD chiffrée avec la master key (jamais en clair)
+    // + sel aléatoire pour le HMAC des noms de fichiers (anti attaque par dictionnaire)
     const dataKey = input.encrypted ? generateDataKey() : null;
+    const nameSalt = input.encrypted ? randomBytes(16).toString("hex") : null;
 
     const project = await prisma.project.create({
         data: {
@@ -79,6 +84,7 @@ export async function createProject(
             encrypted: input.encrypted,
             allowGanttAnalysis: input.allowGanttAnalysis ?? true,
             encryptionKey: dataKey !== null ? encryptDataKey(dataKey) : null,
+            nameSalt,
             createdById: userId,
             collaborators: {
                 create: input.collaboratorIds.map((uid) => ({ userId: uid })),
@@ -110,12 +116,14 @@ interface ProjectFilter {
     offset?: number;
 }
 
-export async function listProjects(filter: ProjectFilter): Promise<ProjectDTO[]> {
+export async function listProjects(filter: ProjectFilter, userId: string, role: UserRole): Promise<ProjectDTO[]> {
     const prisma = getPrisma();
     const safeLimit = Math.min(Math.max(1, filter.limit ?? 50), 200);
     const safeOffset = Math.max(0, filter.offset ?? 0);
 
     const where: Record<string, unknown> = {};
+    const access = projectAccessWhere(userId, role);
+    if (access !== null) where.AND = [access];
     if (filter.status) where.status = filter.status;
     if (filter.type) where.type = filter.type;
     if (filter.search) {
@@ -183,12 +191,12 @@ export async function deleteProject(id: string, userId: string): Promise<void> {
     await logActivity(userId, "project.deleted", { projectId: id }, null);
 }
 
-export async function getProjectStats(): Promise<{
+export async function getProjectStats(userId: string, role: UserRole): Promise<{
     total: number;
     byStatus: Record<string, number>;
 }> {
     const prisma = getPrisma();
-    const all = await prisma.project.findMany({ select: { status: true } });
+    const all = await prisma.project.findMany({ where: projectAccessWhere(userId, role) ?? {}, select: { status: true } });
     const byStatus: Record<string, number> = {};
     boundedForEach(all, (p) => {
         byStatus[p.status] = (byStatus[p.status] ?? 0) + 1;

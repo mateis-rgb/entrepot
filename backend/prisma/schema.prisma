@@ -61,6 +61,7 @@ model Project {
     quotaBytes  Float?    // quota drive du projet (octets), null = illimité
     encrypted      Boolean @default(false) // drive chiffré at-rest (noms + contenu)
     encryptionKey  String?               // data key du projet, chiffrée avec la master key (hex iv+tag+ct)
+    nameSalt       String?               // sel aléatoire du HMAC des noms (anti dictionnaire), null = ancien format
     createdById String
     createdAt   DateTime  @default(now())
     updatedAt   DateTime  @updatedAt

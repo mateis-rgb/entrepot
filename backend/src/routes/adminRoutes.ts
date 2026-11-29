@@ -22,7 +22,7 @@ adminRouter.use(requireAuth, requireRole("ADMIN"));
 
 const createUserSchema = z.object({
     email: z.string().email(),
-    password: z.string().min(6),
+    password: z.string().min(10, "Mot de passe trop court (min 10 caractères)"),
     name: z.string().min(1).max(100),
     role: z.enum(["ADMIN", "EDITOR", "VIEWER"]).default("VIEWER"),
 });

@@ -85,7 +85,9 @@ export function decryptBuffer(dataKey: Buffer, raw: Buffer): Buffer {
     return Buffer.concat([d.update(ct), d.final()]);
 }
 
-// Empreinte déterministe d'un nom (segment de chemin disque) : 48 hex, non réversible, stable pour un même nom
-export function nameHash(dataKey: Buffer, name: string): string {
-    return crypto.createHmac("sha256", dataKey).update(`name:${name}`).digest("hex").slice(0, 48);
+// Empreinte d'un nom (segment de chemin disque) : 48 hex, non réversible, stable pour un même nom.
+// Le sel par projet (nameSalt) empêche les attaques par dictionnaire précalculé sur les noms devinables.
+export function nameHash(dataKey: Buffer, name: string, salt: string | null = null): string {
+    const prefix = salt !== null && salt !== "" ? `name:${salt}:` : "name:";
+    return crypto.createHmac("sha256", dataKey).update(`${prefix}${name}`).digest("hex").slice(0, 48);
 }

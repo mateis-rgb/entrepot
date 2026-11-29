@@ -147,7 +147,7 @@ async function alertStockLow(prisma: PrismaClient): Promise<void> {
 
 async function alertConflicts(): Promise<void> {
     const prisma = getPrisma();
-    const { conflicts } = await getPlanning();
+    const { conflicts } = await getPlanning("", "ADMIN"); // job interne : voit tous les projets
     for (const c of conflicts.slice(0, MAX_ITERATIONS)) {
         const key = `ALERT:CONFLIT:${c.stockItemId}:${c.a.milestoneId}:${c.b.milestoneId}`;
         await alertAdminsOnce(

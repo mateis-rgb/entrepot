@@ -8,7 +8,7 @@ import { UserRole } from "@prisma/client";
 const SALT_ROUNDS = 10;
 
 export async function hashPassword(password: string): Promise<string> {
-    assert(password.length >= 6, "hashPassword: password too short");
+    assert(password.length >= 10, "hashPassword: password too short (min 10)");
     const hash = await bcrypt.hash(password, SALT_ROUNDS);
     return hash;
 }

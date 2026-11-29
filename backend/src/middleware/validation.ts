@@ -9,7 +9,7 @@ export function validateBody(schema: ZodSchema) {
             next();
         } catch (err) {
             if (err instanceof ZodError) {
-                const messages = err.errors.map((e) => `${e.path.join(".")}: ${e.message}`);
+                const messages = err.issues.map((e) => `${e.path.join(".")}: ${e.message}`);
                 res.status(400).json({ success: false, error: messages.join("; ") });
                 return;
             }
@@ -27,7 +27,7 @@ export function validateQuery(schema: ZodSchema) {
             if (err instanceof ZodError) {
                 res.status(400).json({
                     success: false,
-                    error: err.errors.map((e) => e.message).join("; "),
+                    error: err.issues.map((e) => e.message).join("; "),
                 });
                 return;
             }

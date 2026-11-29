@@ -29,6 +29,21 @@ interface NotifContextType {
 
 const NotifContext = createContext<NotifContextType | null>(null);
 
+// En dev (Vite sur 5173) le backend est sur :3001, sinon même origine (Nginx proxy)
+function socketTarget(): string {
+    const proto = window.location.protocol === "https:" ? "https" : "http";
+    return window.location.port === "5173"
+        ? `${proto}://${window.location.hostname}:3001`
+        : `${proto}://${window.location.host}`;
+}
+
+// Le serveur authentifie la connexion via le cookie de session (jamais via le client)
+function connectSocket(onEvent: (name: string) => void): Socket {
+    const s = io(socketTarget(), { withCredentials: true, transports: ["websocket", "polling"] });
+    s.onAny((name: string) => { onEvent(name); });
+    return s;
+}
+
 export function NotificationProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -47,17 +62,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (user === null) return;
         refresh();
-        const proto = window.location.protocol === "https:" ? "https" : "http";
-        // En dev (Vite sur 5173) le backend est sur :3001, sinon même origine (Nginx proxy)
-        const target = window.location.port === "5173"
-            ? `${proto}://${window.location.hostname}:3001`
-            : `${proto}://${window.location.host}`;
-        const s = io(target, {
-            auth: { userId: user.id },
-            transports: ["websocket", "polling"],
+        const s = connectSocket((name) => {
+            if (name === "notification") refresh();
+            setLastEvent({ name, at: Date.now() });
         });
-        s.on("notification", () => { refresh(); });
-        s.onAny((name: string) => { setLastEvent({ name, at: Date.now() }); });
         setSocket(s);
         return () => { s.disconnect(); setSocket(null); };
     }, [user, refresh]);

@@ -1,5 +1,7 @@
 // Service Recherche globale (Power of 10 R4)
 import { getPrisma } from "../config/prisma";
+import { UserRole } from "@prisma/client";
+import { projectAccessWhere } from "../middleware/access";
 import { assert } from "../utils/power10";
 import { getConfigValue, CONFIG_KEYS } from "./configService";
 
@@ -14,13 +16,17 @@ export interface SearchResult {
 const MAX_PER_TYPE = 10;
 const MAX_TOTAL = 30;
 
-async function searchProjects(q: string): Promise<SearchResult[]> {
+async function searchProjects(q: string, userId: string, role: UserRole): Promise<SearchResult[]> {
     const prisma = getPrisma();
+    const access = projectAccessWhere(userId, role);
     const projects = await prisma.project.findMany({
-        where: { OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { client: { contains: q, mode: "insensitive" } },
-            { description: { contains: q, mode: "insensitive" } },
+        where: { AND: [
+            { OR: [
+                { name: { contains: q, mode: "insensitive" } },
+                { client: { contains: q, mode: "insensitive" } },
+                { description: { contains: q, mode: "insensitive" } },
+            ] },
+            ...(access !== null ? [access] : []),
         ] },
         select: { id: true, name: true, status: true, client: true },
         take: MAX_PER_TYPE,
@@ -67,13 +73,13 @@ async function searchUsers(q: string): Promise<SearchResult[]> {
     }));
 }
 
-export async function globalSearch(query: string, includeUsers: boolean): Promise<SearchResult[]> {
+export async function globalSearch(query: string, includeUsers: boolean, userId: string, role: UserRole): Promise<SearchResult[]> {
     assert(query.length > 0, "globalSearch: empty query");
     const q = query.trim().slice(0, 100);
     if (q.length === 0) return [];
     const modules = await getConfigValue(CONFIG_KEYS.ENABLED_MODULES);
     const results: SearchResult[] = [];
-    results.push(...await searchProjects(q));
+    results.push(...await searchProjects(q, userId, role));
     if (modules.includes("stock")) results.push(...await searchStock(q));
     if (includeUsers) results.push(...await searchUsers(q));
     return results.slice(0, MAX_TOTAL);

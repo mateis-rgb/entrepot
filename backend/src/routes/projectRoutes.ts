@@ -13,6 +13,7 @@ import { buildSuggestedGantt, SuggestedMilestone } from "../services/ganttStatsS
 import { getPrisma } from "../config/prisma";
 import { validateBody, validateQuery } from "../middleware/validation";
 import { requireAuth, requireRole } from "../middleware/auth";
+import { requireProjectParam } from "../middleware/access";
 import { requireModule } from "../middleware/modules";
 import { projectCreateSchema, projectUpdateSchema, projectStockSchema, timeEntrySchema } from "../types/schemas";
 import { requireDefined } from "../utils/power10";
@@ -28,21 +29,24 @@ const querySchema = z.object({
 });
 
 projectRouter.use(requireAuth);
+projectRouter.use("/:id", requireProjectParam("id")); // anti-IDOR : toute route /:id/* exige l'accès au projet
 
 projectRouter.get("/", validateQuery(querySchema), async (req: Request, res: Response) => {
     const q = req.query as { status?: string; type?: string; search?: string; limit?: string; offset?: string };
+    const user = requireDefined(req.authUser, "authUser");
     const projects = await listProjects({
         status: q.status,
         type: q.type,
         search: q.search,
         limit: q.limit ? parseInt(q.limit, 10) : undefined,
         offset: q.offset ? parseInt(q.offset, 10) : undefined,
-    });
+    }, user.id, user.role);
     res.json({ success: true, data: projects });
 });
 
-projectRouter.get("/stats", async (_req: Request, res: Response) => {
-    const stats = await getProjectStats();
+projectRouter.get("/stats", async (req: Request, res: Response) => {
+    const user = requireDefined(req.authUser, "authUser");
+    const stats = await getProjectStats(user.id, user.role);
     res.json({ success: true, data: stats });
 });
 

@@ -1,6 +1,7 @@
 // Service Planning global cross-projets + détection de conflits de réservation stock (Power of 10)
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { getPrisma } from "../config/prisma";
+import { projectAccessWhere } from "../middleware/access";
 import { MAX_ITERATIONS } from "../utils/power10";
 import { PlanningMilestoneDTO, StockConflictDTO, PlanningDTO, PlanningProjectDTO } from "../types";
 
@@ -21,10 +22,11 @@ interface Res {
     quantity: number;
 }
 
-export async function listPlanningMilestones(): Promise<PlanningMilestoneDTO[]> {
+export async function listPlanningMilestones(userId: string, role: UserRole): Promise<PlanningMilestoneDTO[]> {
     const prisma = getPrisma();
+    const access = projectAccessWhere(userId, role);
     const rows = await prisma.milestone.findMany({
-        where: { project: { status: { notIn: INACTIVE_STATUSES } } },
+        where: { project: { status: { notIn: INACTIVE_STATUSES }, ...(access !== null ? { AND: [access] } : {}) } },
         include: { project: { select: { id: true, name: true, status: true } } },
         orderBy: { startDate: "asc" },
         take: MAX_ITERATIONS,
@@ -139,10 +141,11 @@ function buildReturnsMap(
 }
 
 // Projets actifs avec leurs propres dates (source de vérité pour la ligne projet)
-export async function listPlanningProjects(): Promise<PlanningProjectDTO[]> {
+export async function listPlanningProjects(userId: string, role: UserRole): Promise<PlanningProjectDTO[]> {
     const prisma = getPrisma();
+    const access = projectAccessWhere(userId, role);
     const rows = await prisma.project.findMany({
-        where: { status: { notIn: INACTIVE_STATUSES } },
+        where: { status: { notIn: INACTIVE_STATUSES }, ...(access !== null ? { AND: [access] } : {}) },
         select: { id: true, name: true, status: true, startDate: true, endDate: true },
         orderBy: { name: "asc" },
         take: MAX_ITERATIONS,
@@ -152,11 +155,11 @@ export async function listPlanningProjects(): Promise<PlanningProjectDTO[]> {
     }));
 }
 
-export async function getPlanning(): Promise<PlanningDTO> {
+export async function getPlanning(userId: string, role: UserRole): Promise<PlanningDTO> {
     const prisma = getPrisma();
     const [projects, milestones, links, returns] = await Promise.all([
-        listPlanningProjects(),
-        listPlanningMilestones(),
+        listPlanningProjects(userId, role),
+        listPlanningMilestones(userId, role),
         prismaLinks(),
         prisma.stockMovement.findMany({
             where: { type: "RETURN" },

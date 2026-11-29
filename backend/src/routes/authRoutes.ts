@@ -4,7 +4,7 @@ import RateLimit from "express-rate-limit";
 import { authenticateUser, registerUser, listUsers, updateUserRole } from "../services/authService";
 import { issueRefreshToken, revokeAllUserTokens } from "../services/refreshTokenService";
 import { validateBody } from "../middleware/validation";
-import { requireAuth, requireRole } from "../middleware/auth";
+import { requireAuth, requireRole, establishSession } from "../middleware/auth";
 import { loginSchema, registerSchema } from "../types/schemas";
 import { z } from "zod";
 import { log } from "../services/logService";
@@ -31,12 +31,11 @@ function setRefreshCookie(res: Response, token: string): void {
     });
 }
 
+// Inscription publique : toujours VIEWER — la création de comptes avec rôle se fait via POST /api/admin/users (ADMIN)
 authRouter.post("/register", authLimiter, validateBody(registerSchema), async (req: Request, res: Response) => {
-    const { email, password, name, role } = req.body as {
-        email: string; password: string; name: string; role?: UserRole;
-    };
-    const user = await registerUser(email, password, name, role ?? "VIEWER");
-    req.session.userId = user.id;
+    const { email, password, name } = req.body as { email: string; password: string; name: string };
+    const user = await registerUser(email, password, name, "VIEWER");
+    await establishSession(req, user.id);
     const token = await issueRefreshToken(user.id);
     setRefreshCookie(res, token);
     res.status(201).json({ success: true, data: user });
@@ -51,7 +50,7 @@ authRouter.post("/login", authLimiter, validateBody(loginSchema), async (req: Re
         return;
     }
     log("info", `login OK: ${user.email} (${user.role})`);
-    req.session.userId = user.id;
+    await establishSession(req, user.id);
     const token = await issueRefreshToken(user.id);
     setRefreshCookie(res, token);
     res.json({ success: true, data: user });

@@ -2,15 +2,17 @@
 // Power of 10 : initialisation linéaire, pas de récursivité
 import express, { Request, Response, NextFunction } from "express";
 import session from "express-session";
-import connectPgSimple from "connect-pg-simple";
+import RateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import https from "https";
 import http from "http";
 import fs from "fs";
 import path from "path";
-import { config } from "./config";
+import { config, isAllowedOrigin } from "./config";
+import { sessionStore } from "./config/sessionStore";
 import { requireAuth } from "./middleware/auth";
+import { requireUploadAccess } from "./middleware/access";
 import { getStorageDir, resolveStorageDir } from "./services/storageService";
 import { getPrisma, disconnectPrisma } from "./config/prisma";
 import { authRouter } from "./routes/authRoutes";
@@ -37,18 +39,43 @@ import { initSocket } from "./services/socketService";
 const app = express();
 
 app.disable("x-powered-by");
-// CORS : en prod, uniquement l'origine configurée (CORS_ORIGIN) ou same-origin (false) ; en dev, ouvert (Vite sur 5173)
-const corsOrigin = config.corsOrigin ?? (config.nodeEnv === "production" ? false : true);
-app.use(cors({ origin: corsOrigin, credentials: true }));
+
+// --- Headers de sécurité globaux ---
+app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ws: wss:; " +
+        "object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
+    );
+    if (config.https) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    next();
+});
+
+// CORS : CORS_ORIGIN exact si défini, sinon localhost en dev uniquement, jamais d'origine arbitraire
+app.use(cors({ origin: (origin, cb) => cb(null, isAllowedOrigin(origin)), credentials: true }));
+
+// --- Rate limiting global (le strict sur /api/auth/* reste dans authRoutes) ---
+const apiLimiter = RateLimit({
+    windowMs: 60 * 1000,
+    max: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: "Trop de requêtes, réessaie plus tard." },
+});
+app.use("/api", apiLimiter);
+
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
 // --- Session PostgreSQL (courte : 15 min, le refresh token prolonge) ---
-const PgSession = connectPgSimple(session);
 app.use(
     session({
-        store: new PgSession({ conString: config.databaseUrl, createTableIfMissing: true }),
+        store: sessionStore,
         secret: config.sessionSecret,
         resave: false,
         saveUninitialized: false,
@@ -64,7 +91,7 @@ app.use(
 // --- Uploads statiques (dossier résolu dynamiquement depuis la config storage_path) ---
 // Protégé par requireAuth + headers anti-XSS (nosniff, CSP sandbox, attachment pour les extensions exécutables)
 const DANGEROUS_UPLOAD_EXT = [".html", ".htm", ".svg", ".xml", ".xhtml", ".js", ".mjs", ".css"];
-app.use("/uploads", requireAuth, (req: Request, res: Response, next: NextFunction) => {
+app.use("/uploads", requireAuth, requireUploadAccess(), (req: Request, res: Response, next: NextFunction) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'none'");
     if (DANGEROUS_UPLOAD_EXT.includes(path.extname(req.path).toLowerCase())) {
@@ -86,12 +113,16 @@ app.use("/api", miscRouter);
 app.use("/api/planning", planningRouter);
 app.use("/api", commentRouter);
 
-// Error handler global : toute erreur (ex: validation métier) -> JSON 400/500, ne fait jamais tomber le process
+// Error handler global : erreur métier -> 400 avec message ; sinon 500 générique (pas de fuite d'infos internes)
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     console.error("[ERROR]", err.message);
     log("error", err.message);
-    const status = err.message.startsWith("Assertion failed") || err.message.includes("introuvable") || err.message.includes("invalide") || err.message.includes("Cycle") || err.message.includes("même projet") ? 400 : 500;
-    res.status(status).json({ success: false, error: err.message });
+    const isClientError = err.message.startsWith("Assertion failed") || err.message.includes("introuvable") || err.message.includes("invalide") || err.message.includes("Cycle") || err.message.includes("même projet") || err.message.includes("Accès refusé") || err.message.includes("Quota");
+    if (isClientError) {
+        res.status(400).json({ success: false, error: err.message });
+        return;
+    }
+    res.status(500).json({ success: false, error: "Erreur interne du serveur" });
 });
 process.on("unhandledRejection", (err: unknown) => {
     const msg = err instanceof Error ? err.message : String(err);

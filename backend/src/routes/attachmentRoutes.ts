@@ -6,6 +6,7 @@ import {
     createFolder, updateAttachment, getProjectUsage, readTextContent, writeTextContent,
 } from "../services/attachmentService";
 import { requireAuth, requireRole } from "../middleware/auth";
+import { requireProjectParam, requireOwnedResourceAccess } from "../middleware/access";
 import { requireModule } from "../middleware/modules";
 import { validateBody } from "../middleware/validation";
 import { folderCreateSchema, attachmentUpdateSchema, attachmentContentSchema } from "../types/schemas";
@@ -20,6 +21,8 @@ const upload = multer({
 
 attachmentRouter.use(requireAuth);
 attachmentRouter.use(requireModule("drive"));
+attachmentRouter.use("/project/:projectId", requireProjectParam("projectId")); // anti-IDOR
+attachmentRouter.use(requireOwnedResourceAccess("attachment")); // routes /:id, /content/:id, /download/:id
 
 // Upload d'un fichier (multipart) dans le drive, optionnellement dans un dossier
 attachmentRouter.post(

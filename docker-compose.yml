@@ -8,12 +8,12 @@ services:
         restart: unless-stopped
         environment:
             POSTGRES_USER: entrepot
-            POSTGRES_PASSWORD: ${DB_PASSWORD:-entrepot_password}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis dans .env (pas de valeur par défaut)}
             POSTGRES_DB: entrepot
         volumes:
             - entrepot_db_data:/var/lib/postgresql/data
         ports:
-            - "5432:5432"
+            - "127.0.0.1:5432:5432"
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U entrepot -d entrepot"]
             interval: 5s
@@ -33,20 +33,20 @@ services:
         environment:
             PORT: "3001"
             NODE_ENV: production
-            DATABASE_URL: postgresql://entrepot:${DB_PASSWORD:-entrepot_password}@db:5432/entrepot
-            SESSION_SECRET: ${SESSION_SECRET:-change-this-secret-min-16-chars}
+            DATABASE_URL: postgresql://entrepot:${DB_PASSWORD:?DB_PASSWORD requis}@db:5432/entrepot
+            SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET requis (openssl rand -hex 32)}
             SESSION_MAX_AGE: "86400000"
             UPLOAD_DIR: /app/uploads
             MAX_UPLOAD_SIZE: "52428800"
             BACKUP_DIR: /app/backups
             BACKUP_HOUR: "3"
             ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@entrepot.local}
-            ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
+            ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD requis (min 10 caractères)}
         volumes:
             - entrepot_uploads:/app/uploads
             - entrepot_backups:/app/backups
         ports:
-            - "3001:3001"
+            - "127.0.0.1:3001:3001"
 
     # Frontend React (servi par Nginx avec proxy vers le backend)
     frontend:

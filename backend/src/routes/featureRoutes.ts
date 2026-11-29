@@ -5,7 +5,7 @@ import { listNotifications, countUnread, markAsRead, markAllAsRead, createNotifi
 import { globalSearch } from "../services/searchService";
 import { rotateRefreshToken, issueRefreshToken, revokeAllUserTokens } from "../services/refreshTokenService";
 import { getUserById, updateProfile } from "../services/authService";
-import { requireAuth } from "../middleware/auth";
+import { requireAuth, establishSession } from "../middleware/auth";
 import { requireModule } from "../middleware/modules";
 import { validateQuery, validateBody } from "../middleware/validation";
 import { requireDefined } from "../utils/power10";
@@ -13,7 +13,7 @@ import { requireDefined } from "../utils/power10";
 const profileSchema = z.object({
     name: z.string().min(1).max(100).optional(),
     currentPassword: z.string().optional(),
-    newPassword: z.string().min(6).max(100).optional(),
+    newPassword: z.string().min(10, "Mot de passe trop court (min 10 caractères)").max(100).optional(),
 });
 
 export const featureRouter = Router();
@@ -95,7 +95,7 @@ const searchQuerySchema = z.object({ q: z.string().min(1).max(100) });
 featureRouter.get("/search", requireAuth, validateQuery(searchQuerySchema), async (req: Request, res: Response) => {
     const user = requireDefined(req.authUser, "authUser");
     const q = (req.query as { q: string }).q;
-    const results = await globalSearch(q, user.role === "ADMIN");
+    const results = await globalSearch(q, user.role === "ADMIN", user.id, user.role);
     res.json({ success: true, data: results });
 });
 
@@ -117,7 +117,7 @@ featureRouter.post("/auth/refresh", async (req: Request, res: Response) => {
         return;
     }
     // Nouvelle session + nouveau refresh token (rotation)
-    req.session.userId = user.id;
+    await establishSession(req, user.id);
     const newToken = await issueRefreshToken(user.id);
     res.cookie("refresh_token", newToken, {
         httpOnly: true,

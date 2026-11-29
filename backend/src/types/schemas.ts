@@ -3,14 +3,14 @@ import { z } from "zod";
 
 export const loginSchema = z.object({
     email: z.string().email("Email invalide"),
-    password: z.string().min(6, "Mot de passe trop court (min 6 caractères)"),
+    password: z.string().min(10, "Mot de passe trop court (min 10 caractères)"),
 });
 
+// Inscription publique : pas de champ role (toujours VIEWER côté serveur, la création avec rôle = /api/admin/users)
 export const registerSchema = z.object({
     email: z.string().email("Email invalide"),
-    password: z.string().min(6, "Mot de passe trop court (min 6 caractères)"),
+    password: z.string().min(10, "Mot de passe trop court (min 10 caractères)"),
     name: z.string().min(1, "Nom requis").max(100),
-    role: z.enum(["ADMIN", "EDITOR", "VIEWER"]).optional(),
 });
 
 // Accepte datetime ISO complet ou date seule YYYY-MM-DD (input type=date)

@@ -7,11 +7,15 @@ import {
 } from "../services/commentService";
 import { validateBody, validateQuery } from "../middleware/validation";
 import { requireAuth, requireRole } from "../middleware/auth";
+import { requireProjectParam, requireOwnedResourceAccess } from "../middleware/access";
 import { requireModule } from "../middleware/modules";
 
 export const commentRouter = Router();
 
 commentRouter.use(requireAuth);
+commentRouter.use("/projects/:projectId", requireProjectParam("projectId")); // anti-IDOR
+commentRouter.use("/mention-candidates/project/:projectId", requireProjectParam("projectId"));
+commentRouter.use("/comments/:id", requireOwnedResourceAccess("comment"));
 
 const commentCreateSchema = z.object({
     content: z.string().min(1).max(2000),
