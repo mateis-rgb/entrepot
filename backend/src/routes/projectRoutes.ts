@@ -29,7 +29,6 @@ const querySchema = z.object({
 });
 
 projectRouter.use(requireAuth);
-projectRouter.use("/:id", requireProjectParam("id")); // anti-IDOR : toute route /:id/* exige l'accès au projet
 
 projectRouter.get("/", validateQuery(querySchema), async (req: Request, res: Response) => {
     const q = req.query as { status?: string; type?: string; search?: string; limit?: string; offset?: string };
@@ -49,6 +48,9 @@ projectRouter.get("/stats", async (req: Request, res: Response) => {
     const stats = await getProjectStats(user.id, user.role);
     res.json({ success: true, data: stats });
 });
+
+// anti-IDOR : toute route /:id/* exige l'accès au projet — monté APRÈS / et /stats (use() matche par préfixe)
+projectRouter.use("/:id", requireProjectParam("id"));
 
 projectRouter.post("/", requireRole("EDITOR"), validateBody(projectCreateSchema), async (req: Request, res: Response) => {
     const user = requireDefined(req.authUser, "authUser");

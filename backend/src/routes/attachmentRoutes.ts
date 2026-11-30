@@ -10,6 +10,7 @@ import { requireProjectParam, requireOwnedResourceAccess } from "../middleware/a
 import { requireModule } from "../middleware/modules";
 import { validateBody } from "../middleware/validation";
 import { folderCreateSchema, attachmentUpdateSchema, attachmentContentSchema } from "../types/schemas";
+import { getLockInfo, acquireLock, releaseLock, assertCanWrite } from "../services/lockService";
 import { config } from "../config";
 
 export const attachmentRouter = Router();
@@ -22,7 +23,9 @@ const upload = multer({
 attachmentRouter.use(requireAuth);
 attachmentRouter.use(requireModule("drive"));
 attachmentRouter.use("/project/:projectId", requireProjectParam("projectId")); // anti-IDOR
-attachmentRouter.use(requireOwnedResourceAccess("attachment")); // routes /:id, /content/:id, /download/:id
+// NB: use() matche par préfixe — on ne monte PAS "/:id" ici (ça attraperait "/project/xxx" avec id="project").
+// Les routes /:id (PATCH/DELETE) prennent le middleware individuellement, /content /download /:id/lock ici :
+attachmentRouter.use(["/content/:id", "/download/:id", "/:id/lock"], requireOwnedResourceAccess("attachment"));
 
 // Upload d'un fichier (multipart) dans le drive, optionnellement dans un dossier
 attachmentRouter.post(
@@ -84,7 +87,7 @@ attachmentRouter.get("/project/:projectId/usage", async (req: Request, res: Resp
 });
 
 // Renommer / déplacer un élément
-attachmentRouter.patch("/:id", requireRole("EDITOR"), validateBody(attachmentUpdateSchema), async (req: Request, res: Response) => {
+attachmentRouter.patch("/:id", requireOwnedResourceAccess("attachment"), requireRole("EDITOR"), validateBody(attachmentUpdateSchema), async (req: Request, res: Response) => {
     const id = req.params.id ?? "";
     const user = requireAuthUser(req, res);
     if (user === null) return;
@@ -114,15 +117,49 @@ attachmentRouter.get("/content/:id", async (req: Request, res: Response) => {
     }
 });
 
-// Écriture du contenu texte (quota vérifié si le fichier grossit)
+// Écriture du contenu texte (quota vérifié si le fichier grossit, verrou d'édition vérifié)
 attachmentRouter.put("/content/:id", requireRole("EDITOR"), validateBody(attachmentContentSchema), async (req: Request, res: Response) => {
     const user = requireAuthUser(req, res);
     if (user === null) return;
     try {
+        await assertCanWrite(req.params.id ?? "", user.id, user.role === "ADMIN");
         const updated = await writeTextContent(req.params.id ?? "", user.id, (req.body as { content: string }).content);
         res.json({ success: true, data: updated });
     } catch (e) {
         res.status(400).json({ success: false, error: (e as Error).message });
+    }
+});
+
+// --- Verrou d'édition simultanée ---
+attachmentRouter.get("/:id/lock", async (req: Request, res: Response) => {
+    try {
+        res.json({ success: true, data: await getLockInfo(req.params.id ?? "") });
+    } catch (e) {
+        res.status(400).json({ success: false, error: (e as Error).message });
+    }
+});
+
+// Acquiert ou renouvelle le verrou (heartbeat)
+attachmentRouter.post("/:id/lock", requireRole("EDITOR"), async (req: Request, res: Response) => {
+    const user = requireAuthUser(req, res);
+    if (user === null) return;
+    try {
+        const lock = await acquireLock(req.params.id ?? "", user.id, user.name);
+        res.json({ success: true, data: lock });
+    } catch (e) {
+        res.status(409).json({ success: false, error: (e as Error).message });
+    }
+});
+
+// Libère le verrou (propriétaire ou ADMIN)
+attachmentRouter.delete("/:id/lock", async (req: Request, res: Response) => {
+    const user = requireAuthUser(req, res);
+    if (user === null) return;
+    try {
+        const lock = await releaseLock(req.params.id ?? "", user.id, user.role === "ADMIN");
+        res.json({ success: true, data: lock });
+    } catch (e) {
+        res.status(409).json({ success: false, error: (e as Error).message });
     }
 });
 
@@ -142,7 +179,7 @@ attachmentRouter.get("/download/:id", async (req: Request, res: Response) => {
     }
 });
 
-attachmentRouter.delete("/:id", requireRole("EDITOR"), async (req: Request, res: Response) => {
+attachmentRouter.delete("/:id", requireOwnedResourceAccess("attachment"), requireRole("EDITOR"), async (req: Request, res: Response) => {
     const id = req.params.id ?? "";
     const user = requireAuthUser(req, res);
     if (user === null) return;

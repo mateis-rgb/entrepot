@@ -41,6 +41,7 @@ model User {
     refreshTokens      RefreshToken[]
     comments           Comment[]
     notifications      Notification[]
+    lockedAttachments  Attachment[] @relation("AttachmentLock")
 }
 
 // ============================================================
@@ -199,9 +200,12 @@ model Attachment {
     mimeType   String   @default("")
     uploadedBy String
     uploadedAt DateTime @default(now())
+    lockedById String?   // verrou d'édition simultanée (null = libre)
+    lockedAt   DateTime? // dernier heartbeat du verrou
 
     project  Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
     uploader User         @relation(fields: [uploadedBy], references: [id])
+    lockedBy User?        @relation("AttachmentLock", fields: [lockedById], references: [id], onDelete: SetNull)
     parent   Attachment?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
     children Attachment[] @relation("FolderTree")
 }

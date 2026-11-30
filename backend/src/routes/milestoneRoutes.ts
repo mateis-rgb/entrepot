@@ -14,7 +14,7 @@ export const milestoneRouter = Router();
 
 milestoneRouter.use(requireAuth);
 milestoneRouter.use("/projects/:projectId", requireProjectParam("projectId")); // anti-IDOR
-milestoneRouter.use(requireOwnedResourceAccess("milestone")); // /milestones/:id/*
+milestoneRouter.use("/milestones/:id", requireOwnedResourceAccess("milestone")); // /milestones/:id/*
 // Gate "gantt" uniquement sur les chemins jalons (sinon il bloquerait ex. /stock/:id/comments du commentRouter)
 const GANTT_PATH = /^\/(milestones|projects\/[^/]+\/milestones|stock\/[^/]+\/availability)/;
 milestoneRouter.use((req: Request, _res: Response, next: NextFunction) => {

@@ -403,6 +403,8 @@
         "dirty": "• modified",
         "loading": "Loading content...",
         "readOnly": "Read only",
+        "lockedBy": "Locked by {name} — read only",
+        "lockTaken": "File locked by another user",
         "chars": "chars",
         "emptyDoc": "Empty document.",
         "newText": "+ Text file",

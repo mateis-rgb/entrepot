@@ -4,6 +4,7 @@ import { useTranslation } from "../../i18n/I18nContext";
 import { Attachment } from "../../types";
 import { editorModeFor, EditorMode } from "../../utils/textFiles";
 import { useTextContent } from "../../hooks/useTextContent";
+import { useFileLock } from "../../hooks/useFileLock";
 import { useEditorInsert } from "../../hooks/useEditorInsert";
 import { useDebounce } from "../../hooks/useDebounce";
 import Modal from "../ui/Modal";
@@ -92,6 +93,8 @@ export default function TextEditorModal({ attachment, canEdit, onClose, onSaved 
     const { t } = useTranslation();
     const [fs, setFs] = useState(false); // plein écran
     const tc = useTextContent(attachment.id);
+    const lock = useFileLock(attachment.id, canEdit);
+    const effectiveCanEdit = canEdit && !lock.isLockedByOther; // verrou d'édition d'un autre utilisateur -> lecture seule
     const mode = editorModeFor(attachment.fileName);
     // Brouillon local : l'aperçu suit exactement ce qui est tapé, indépendamment du chargement/sauvegarde
     const [draft, setDraft] = useState("");
@@ -108,12 +111,17 @@ export default function TextEditorModal({ attachment, canEdit, onClose, onSaved 
                     {fs ? <FiMinimize2 /> : <FiMaximize2 />}
                 </button>
             )}>
-            <EditorMenuBar mode={mode} disabled={!canEdit || tc.loading}
+            {lock.isLockedByOther && (
+                <div className="badge" style={{ background: "var(--danger)", color: "#fff", marginBottom: "0.5rem", alignSelf: "flex-start" }}>
+                    {t("editor.lockedBy").replace("{name}", lock.lockedByName ?? "?")}
+                </div>
+            )}
+            <EditorMenuBar mode={mode} disabled={!effectiveCanEdit || tc.loading}
                 canUndo={tc.history.canUndo} canRedo={tc.history.canRedo}
                 onInsert={ed.insert} onTab={() => ed.tab(false)} onUndo={tc.history.undo} onRedo={tc.history.redo}
                 onSave={save} onClose={onClose} />
-            <EditorArea fs={fs} canEdit={canEdit} loading={tc.loading} draft={draft} previewSrc={previewSrc} mode={mode} ed={ed} tc={tc} dirty={dirty} save={save} setDraft={setDraft} />
-            <EditorFooter tc={tc} canEdit={canEdit} onSave={save} draft={draft} dirty={dirty} />
+            <EditorArea fs={fs} canEdit={effectiveCanEdit} loading={tc.loading} draft={draft} previewSrc={previewSrc} mode={mode} ed={ed} tc={tc} dirty={dirty} save={save} setDraft={setDraft} />
+            <EditorFooter tc={tc} canEdit={effectiveCanEdit} onSave={save} draft={draft} dirty={dirty} />
         </Modal>
     );
 }

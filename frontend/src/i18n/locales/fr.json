@@ -403,6 +403,8 @@
         "dirty": "• modifié",
         "loading": "Chargement du contenu...",
         "readOnly": "Lecture seule",
+        "lockedBy": "Verrouillé par {name} — lecture seule",
+        "lockTaken": "Fichier verrouillé par un autre utilisateur",
         "chars": "car.",
         "emptyDoc": "Document vide.",
         "newText": "+ Fichier texte",
