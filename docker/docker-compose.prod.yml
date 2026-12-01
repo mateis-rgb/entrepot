@@ -1,0 +1,49 @@
+# Overlay PRODUCTION avec Let's Encrypt (Traefik en frontal TLS)
+# Usage :  docker compose -f docker-compose.yml -f docker/docker-compose.prod.yml up -d
+# Prérequis : un nom de domaine pointant sur la machine (DNS A), ports 80/443 ouverts, variables DOMAIN + ACME_EMAIL dans .env
+# Ne PAS lancer tel quel en local sans domaine : seuls les fichiers sont fournis ici.
+version: "3.9"
+
+services:
+    traefik:
+        image: traefik:v3.1
+        container_name: entrepot-traefik
+        restart: unless-stopped
+        command:
+            - "--providers.docker=true"
+            - "--providers.docker.exposedbydefault=false"
+            - "--entrypoints.web.address=:80"
+            - "--entrypoints.websecure.address=:443"
+            - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+            - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+            - "--certificatesresolvers.le.acme.httpchallenge=true"
+            - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+            - "--certificatesresolvers.le.acme.email=${ACME_EMAIL:?ACME_EMAIL requis dans .env}"
+            - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - "/var/run/docker.sock:/var/run/docker.sock:ro"
+            - "entrepot_letsencrypt:/letsencrypt"
+
+    db:
+        ports: [] # plus exposé du tout en prod (réseau docker interne uniquement)
+
+    backend:
+        ports: [] # idem
+        environment:
+            HTTPS: "true" # le backend reste en HTTP interne ; TLS terminé par Traefik
+            CORS_ORIGIN: "https://${DOMAIN:?DOMAIN requis dans .env}"
+
+    frontend:
+        ports: [] # servi par Traefik uniquement
+        labels:
+            - "traefik.enable=true"
+            - "traefik.http.routers.entrepot.rule=Host(`${DOMAIN}`)"
+            - "traefik.http.routers.entrepot.entrypoints=websecure"
+            - "traefik.http.routers.entrepot.tls.certresolver=le"
+            - "traefik.http.services.entrepot.loadbalancer.server.port=80"
+
+volumes:
+    entrepot_letsencrypt:
