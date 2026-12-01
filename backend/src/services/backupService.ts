@@ -1,11 +1,29 @@
 // Service de sauvegarde quotidienne - backup pg_dump automatisé
 // Power of 10 : boucle bornée, pas de récursivité, vérification des retours
-import { exec } from "child_process";
+import { exec, execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { config } from "../config";
 
 const MAX_BACKUPS = 30; // garde 30 jours de backups
+
+// Résout le binaire pg_dump (utile hors image docker : ex. macOS homebrew pg_dump-17)
+function pgDumpBin(): string {
+    const fromEnv = process.env.PG_DUMP_BIN;
+    if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
+    const candidates = ["pg_dump", "pg_dump-17", "pg_dump-16", "/opt/homebrew/bin/pg_dump-17", "/usr/local/bin/pg_dump", "/usr/lib/postgresql/17/bin/pg_dump"];
+    for (const c of candidates) {
+        if (c.includes("/")) {
+            if (fs.existsSync(c)) return c;
+        } else {
+            try {
+                execSync(`command -v ${c}`, { stdio: "ignore" });
+                return c;
+            } catch { /* suivant */ }
+        }
+    }
+    return "pg_dump";
+}
 
 export function runBackup(): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -20,7 +38,8 @@ export function runBackup(): Promise<string> {
 
         const url = new URL(config.databaseUrl);
         // Le mot de passe passe par l'env du process fils (jamais dans la ligne de commande : visible dans `ps` + injection shell)
-        const cmd = `pg_dump -h ${url.hostname} -p ${url.port || "5432"} -U ${url.username} -d ${url.pathname.slice(1)} -F p -f '${filePath}'`;
+        const bin = pgDumpBin();
+        const cmd = `${bin} -h ${url.hostname} -p ${url.port || "5432"} -U ${url.username} -d ${url.pathname.slice(1)} -F p -f '${filePath}'`;
 
         exec(cmd, { timeout: 300000, env: { ...process.env, PGPASSWORD: url.password } }, (error, _stdout, stderr) => {
             if (error !== null) {

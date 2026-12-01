@@ -12,6 +12,8 @@ import { getStorageDir, getDefaultStorageDir, resolveStorageDir, migrateStorage 
 import { getPrisma } from "../config/prisma";
 import { createNotification, updateProgress, setNotificationResult } from "../services/notificationService";
 import { checkAndNotify, getRepoInfo } from "../services/updateService";
+import { prepareUpdate } from "../services/updatePrepareService";
+import { logActivity } from "../services/activityService";
 
 export const miscRouter = Router();
 
@@ -159,6 +161,22 @@ miscRouter.get("/update/check", requireRole("ADMIN"), async (req: Request, res: 
 miscRouter.get("/update/repo", requireRole("ADMIN"), async (req: Request, res: Response) => {
     const info = await getRepoInfo(req.query.force === "true");
     res.json({ success: true, data: info });
+});
+
+// Prépare une mise à jour SANS rien appliquer : backup BDD + uploads, télécharge le tag, sha256, commandes guidées
+const prepareSchema = z.object({ tag: z.string().min(1).max(64) });
+miscRouter.post("/update/prepare", requireRole("ADMIN"), validateBody(prepareSchema), async (req: Request, res: Response) => {
+    const user = requireDefined(req.authUser, "authUser");
+    const { tag } = req.body as { tag: string };
+    const repo = (await getConfigValue(CONFIG_KEYS.UPDATE_REPO))[0]?.trim() ?? "";
+    if (repo.length === 0) { res.status(400).json({ success: false, error: "Aucun dépôt configuré (settings/about)" }); return; }
+    try {
+        const prepared = await prepareUpdate(tag, repo, getStorageDir());
+        await logActivity(user.id, "update.prepared", { tag, sha256: prepared.sha256, dir: prepared.dir });
+        res.json({ success: true, data: prepared });
+    } catch (e) {
+        res.status(400).json({ success: false, error: (e as Error).message });
+    }
 });
 
 // Activity logs globaux

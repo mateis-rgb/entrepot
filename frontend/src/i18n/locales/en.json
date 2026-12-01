@@ -151,6 +151,8 @@
         "toastAvailable": "Update available",
         "modalTitle": "Update procedure",
         "modalHint": "No command is executed automatically: copy each step and run it in your terminal.",
+        "preparing": "Preparing: backing up database + uploads, downloading the tag...",
+        "prepareError": "Preparation failed",
         "changelog": "Release notes",
         "step1Title": "Back up the database",
         "step1Desc": "Before any update, export the PostgreSQL database.",

@@ -151,6 +151,8 @@
         "toastAvailable": "Mise à jour disponible",
         "modalTitle": "Procédure de mise à jour",
         "modalHint": "Aucune commande n'est exécutée automatiquement: copiez chaque étape et exécutez-la dans votre terminal.",
+        "preparing": "Préparation en cours : sauvegarde de la base + des uploads, téléchargement du tag...",
+        "prepareError": "Échec de la préparation",
         "changelog": "Notes de version",
         "step1Title": "Sauvegarder la base de données",
         "step1Desc": "Avant toute mise à jour, exportez la base PostgreSQL.",

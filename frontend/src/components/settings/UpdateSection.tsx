@@ -1,10 +1,21 @@
 import { FiAlertTriangle, FiCheckCircle, FiClipboard, FiExternalLink, FiSettings, FiUpload, FiXCircle } from "react-icons/fi";
-// Section Mises à jour (settings/about) - check GitHub releases + procédure guidée (rien n'est exécuté auto) (Power of 10 R4)
-// shortcut: système de mise à jour mocké (check GitHub + étapes manuelles, aucun destructeur), à remplacer par un vrai mécanisme quand demandé
+// Section Mises à jour (settings/about) - check GitHub releases + préparation réelle non destructive (backup + tag + sha256 + commandes)
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import { useTranslation } from "../../i18n/I18nContext";
 import { useLocalToast } from "../../hooks/useLocalToast";
+
+export interface PreparedUpdate {
+    tag: string;
+    dir: string;
+    backupSql: string;
+    uploadsTar: string | null;
+    tarball: string;
+    sha256: string;
+    sizeBytes: number;
+    mode: "docker" | "git";
+    commands: string[];
+}
 
 export interface UpdateInfo {
     enabled: boolean;
@@ -74,8 +85,27 @@ function StepRow({ n, step }: { n: number; step: Step }): JSX.Element {
     );
 }
 
-function UpdateModal({ info, steps, onClose }: { info: UpdateInfo; steps: Step[]; onClose: () => void }): JSX.Element {
+function UpdateModal({ info, onClose }: { info: UpdateInfo; onClose: () => void }): JSX.Element {
     const { t } = useTranslation();
+    const [prepared, setPrepared] = useState<PreparedUpdate | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    // Préparation réelle au montage : backup BDD + uploads, téléchargement du tag, sha256 — rien n'est appliqué
+    useEffect(() => {
+        if (info.latest === null) return;
+        api.post<PreparedUpdate>("/api/update/prepare", { tag: info.latest }).then((r) => {
+            if (r.success) setPrepared(r.data);
+            else setError(r.error);
+        });
+    }, [info.latest]);
+
+    const steps: Step[] = prepared === null ? [] : [
+        { title: t("update.step1Title"), desc: `${prepared.backupSql}${prepared.uploadsTar !== null ? " + " + prepared.uploadsTar : ""}`, cmds: [] },
+        { title: t("update.step2Title"), desc: `${prepared.tarball} (${prepared.sizeBytes} octets, mode ${prepared.mode})`, cmds: [{ label: "sha256", cmd: prepared.sha256 }] },
+        { title: t("update.step3Title"), desc: t("update.step3Desc"), cmds: prepared.commands.map((c) => ({ label: "", cmd: c })) },
+        { title: t("update.step4Title"), desc: t("update.step4Desc"), cmds: [{ label: "health", cmd: prepared.mode === "docker" ? "curl -s http://localhost:8080/health || curl -s http://localhost:3001/health" : "curl -s http://localhost:3001/health" }] },
+    ];
+
     return (
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal" style={{ maxWidth: "560px", maxHeight: "80vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
@@ -92,6 +122,8 @@ function UpdateModal({ info, steps, onClose }: { info: UpdateInfo; steps: Step[]
                         }}>{info.changelog}</pre>
                     </div>
                 )}
+                {prepared === null && error === null && <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{t("update.preparing")}</p>}
+                {error !== null && <p style={{ fontSize: "0.85rem", color: "var(--danger)", fontWeight: 700 }}>{t("update.prepareError")} : {error}</p>}
                 {steps.map((s, i) => <StepRow key={s.title} n={i + 1} step={s} />)}
                 <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
                     <button className="btn-ghost" onClick={onClose}>{t("common.close")}</button>
@@ -223,16 +255,6 @@ export default function UpdateSection(): JSX.Element {
         });
     };
 
-    const steps: Step[] = [
-        { title: t("update.step1Title"), desc: t("update.step1Desc"), cmds: [{ label: "backup", cmd: t("update.step1Cmd") }] },
-        { title: t("update.step2Title"), desc: t("update.step2Desc"), cmds: [
-            { label: t("update.step2DockerLabel"), cmd: t("update.step2CmdDocker") },
-            { label: t("update.step2GitLabel"), cmd: t("update.step2CmdGit") },
-        ] },
-        { title: t("update.step3Title"), desc: t("update.step3Desc"), cmds: [{ label: "health", cmd: t("update.step3Cmd") }] },
-        { title: t("update.step4Title"), desc: t("update.step4Desc"), cmds: [] },
-    ];
-
     return (
         <div className="card" style={{ position: "relative" }}>
             <RepoChip onChanged={check} />
@@ -247,7 +269,7 @@ export default function UpdateSection(): JSX.Element {
             )}
             <p style={{ color: "var(--muted)", fontSize: "0.78rem", marginTop: "0.6rem", marginBottom: 0 }}>{t("update.hint")}</p>
             {toastEl}
-            {modalOpen && info !== null && <UpdateModal info={info} steps={steps} onClose={() => setModalOpen(false)} />}
+            {modalOpen && info !== null && <UpdateModal info={info} onClose={() => setModalOpen(false)} />}
         </div>
     );
 }
