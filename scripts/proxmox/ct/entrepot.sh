@@ -17,6 +17,8 @@ GW="${GW:-}"                         # ex: 192.168.1.1 (vide si dhcp)
 REPO="${REPO:-https://github.com/mateis-rgb/entrepot.git}"
 BRANCH="${BRANCH:-master}"
 OS_TEMPLATE="${OS_TEMPLATE:-debian-12-standard}"
+# Base raw GitHub : permet de télécharger l'install script si le ct script est lancé via curl | bash
+RAW_BASE="${RAW_BASE:-https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox}"
 
 HDR() { printf '\033[1;36m== %s\033[0m\n' "$*"; }
 OK() { printf '\033[32m[OK]\033[0m %s\n' "$*"; }
@@ -71,11 +73,23 @@ create_container() {
     OK "LXC $CT_ID créé et démarré"
 }
 
+fetch_install_script() { # local si dispo (clone du repo), sinon raw GitHub (curl | bash)
+    local script_dir local_install
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || script_dir=""
+    local_install="$script_dir/../install/entrepot-install.sh"
+    if [ -n "$script_dir" ] && [ -f "$local_install" ]; then
+        printf '%s' "$local_install"
+        return 0
+    fi
+    local dest="/tmp/entrepot-install.sh"
+    D "Téléchargement de l'install script depuis $RAW_BASE"
+    curl -fsSL "$RAW_BASE/install/entrepot-install.sh" -o "$dest" || DIE "curl raw.githubusercontent a échoué"
+    printf '%s' "$dest"
+}
+
 run_install() {
-    local script_dir
-    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    local install_script="$script_dir/../install/entrepot-install.sh"
-    [ -f "$install_script" ] || DIE "Script d'install introuvable: $install_script"
+    local install_script
+    install_script="$(fetch_install_script)"
     HDR "Installation de L'Entrepôt dans le CT $CT_ID"
     pct push "$CT_ID" "$install_script" /tmp/entrepot-install.sh || DIE "pct push a échoué"
     pct exec "$CT_ID" -- env REPO="$REPO" BRANCH="$BRANCH" bash /tmp/entrepot-install.sh \

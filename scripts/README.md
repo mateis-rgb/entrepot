@@ -7,6 +7,6 @@ Scripts d'administration/déploiement.
 | Script | Description |
 |---|---|
 | `setup-https.sh` | génère des certificats TLS locaux avec **mkcert** pour servir l'app en HTTPS en dev |
-| `proxmox/ct/entrepot.sh` | déploie L'Entrepôt dans un **LXC Proxmox** (style community-scripts) — à exécuter en root sur l'hôte PVE, voir `proxmox/README.md` |
+| `proxmox/ct/entrepot.sh` | déploie L'Entrepôt dans un **LXC Proxmox** (style community-scripts) — à exécuter en root sur l'hôte PVE |
 
-Voir `docs/README.md` pour le détail d'utilisation.
+Voir https://github.com/mateis-rgb/entrepot/blob/master/scripts/proxmox/README.md pour le déploiement Proxmox, et https://github.com/mateis-rgb/entrepot/blob/master/docker/docs/README.md pour le déploiement Docker.
