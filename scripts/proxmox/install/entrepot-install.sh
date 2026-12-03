@@ -12,6 +12,20 @@ R() { printf '\033[32m[OK]\033[0m %s\n' "$*"; }
 D() { printf '\033[34m>>\033[0m %s\n' "$*"; }
 DIE() { printf '\033[31m[ERR]\033[0m %s\n' "$*" >&2; exit 1; }
 
+# Détection root : si root, on exécute via runuser (pas de sudo, absent d'un LXC frais)
+IS_ROOT=false
+if [ "$(id -u)" -eq 0 ]; then IS_ROOT=true; fi
+
+as_user() { # as_user <user> <commande...> — root: runuser, sinon exécution directe (on suppose le bon user)
+    local u="$1"
+    shift
+    if [ "$IS_ROOT" = true ]; then
+        runuser -u "$u" -- "$@"
+    else
+        "$@"
+    fi
+}
+
 install_packages() {
     D "Mise à jour apt + paquets système"
     apt-get update -qq || DIE "apt-get update a échoué"
@@ -36,9 +50,9 @@ create_db() {
     D "Création de la base PostgreSQL"
     local db_pass
     db_pass="$(openssl rand -hex 16)"
-    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER entrepot WITH PASSWORD '$db_pass';" \
-        || sudo -u postgres psql -c "ALTER USER entrepot WITH PASSWORD '$db_pass';"
-    sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE entrepot OWNER entrepot;" \
+    as_user postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER entrepot WITH PASSWORD '$db_pass';" \
+        || as_user postgres psql -c "ALTER USER entrepot WITH PASSWORD '$db_pass';"
+    as_user postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE entrepot OWNER entrepot;" \
         || D "La base existe déjà, on continue"
     printf '%s' "$db_pass" > /tmp/.entrepot_db_pass
     chmod 600 /tmp/.entrepot_db_pass
@@ -67,6 +81,7 @@ HTTPS=false
 CORS_ORIGIN=http://localhost
 EOF
     chmod 600 "$ENV_FILE"
+    [ "$IS_ROOT" = true ] && chown entrepot:entrepot "$ENV_FILE"
     rm -f /tmp/.entrepot_db_pass
     printf '%s' "$admin_pass" > /tmp/.entrepot_admin_pass
     chmod 600 /tmp/.entrepot_admin_pass
@@ -75,7 +90,7 @@ EOF
 
 clone_repo() {
     D "Clone du dépôt $REPO (branche $BRANCH)"
-    sudo -u entrepot git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR" \
+    as_user entrepot git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR" \
         || DIE "git clone a échoué (repo/branch ?)"
     chown -R entrepot:entrepot "$APP_DIR"
     R "Dépôt cloné dans $APP_DIR"
@@ -84,18 +99,18 @@ clone_repo() {
 build_backend() {
     D "Install + build backend"
     cd "$APP_DIR/backend"
-    sudo -u entrepot npm ci --no-audit --no-fund || DIE "npm ci backend a échoué"
-    sudo -u entrepot npx prisma generate || DIE "prisma generate a échoué"
-    sudo -u entrepot npx prisma migrate deploy || DIE "prisma migrate deploy a échoué (DATABASE_URL dans .env ?)"
-    sudo -u entrepot npm run build || DIE "build backend a échoué"
+    as_user entrepot npm ci --no-audit --no-fund || DIE "npm ci backend a échoué"
+    as_user entrepot npx prisma generate || DIE "prisma generate a échoué"
+    as_user entrepot npx prisma migrate deploy || DIE "prisma migrate deploy a échoué (DATABASE_URL dans .env ?)"
+    as_user entrepot npm run build || DIE "build backend a échoué"
     R "Backend buildé (dist/)"
 }
 
 build_frontend() {
     D "Build frontend (Vite)"
     cd "$APP_DIR/frontend"
-    sudo -u entrepot npm ci --no-audit --no-fund || DIE "npm ci frontend a échoué"
-    sudo -u entrepot npm run build || DIE "build frontend a échoué"
+    as_user entrepot npm ci --no-audit --no-fund || DIE "npm ci frontend a échoué"
+    as_user entrepot npm run build || DIE "build frontend a échoué"
     R "Frontend buildé (dist/)"
 }
 
@@ -187,6 +202,9 @@ wait_backend() {
 }
 
 main() {
+    if [ "$IS_ROOT" = false ] && [ "$(id -un)" != "entrepot" ]; then
+        DIE "Lancer en root (pct exec) ou en tant qu'utilisateur entrepot — pas en tant que $(id -un)"
+    fi
     install_packages
     install_node20
     id entrepot >/dev/null 2>&1 || useradd -r -m -d "$APP_DIR" -s /usr/sbin/nologin entrepot
