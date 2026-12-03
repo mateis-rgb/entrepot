@@ -19,11 +19,13 @@ DIE() { printf '\033[31m[ERR]\033[0m %s\n' "$*" >&2; exit 1; }
 IS_ROOT=false
 if [ "$(id -u)" -eq 0 ]; then IS_ROOT=true; fi
 
-as_user() { # as_user <user> <cmd...> — root: runuser (pas de sudo dans un LXC frais), sinon direct
+as_user() { # as_user <user> <cmd...> — root: runuser avec HOME propre (sans -l, HOME resterait /root), sinon direct
     local u="$1"
     shift
     if [ "$IS_ROOT" = true ]; then
-        runuser -u "$u" -- "$@"
+        local home
+        home="$(getent passwd "$u" | cut -d: -f6)"
+        runuser -u "$u" -- env HOME="$home" "$@"
     else
         "$@"
     fi
