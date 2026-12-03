@@ -29,21 +29,24 @@ Avec des paramètres explicites :
 curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/ct/entrepot.sh | env CT_ID=130 IP_CIDR=192.168.1.50/24 GW=192.168.1.1 BRANCH=master bash
 ```
 
-Le script demande interactivement : ID du CT, hostname, IP (ou `dhcp`), branche git. Puis il :
+Le script demande interactivement : ID du CT, hostname, IP (ou `dhcp`), branche git (en non interactif — `curl | bash` sans TTY — les valeurs par défaut sont prises). Puis il :
 
-1. télécharge le template Debian 12 (`pveam`),
-2. crée un LXC **unprivileged** (rootfs 8 Go, 2 cores, 2 Go RAM — surchargeable via env `DISK_GO`, `CORES`, `RAM_MB`, `STORAGE`, `BRIDGE`),
+1. choisit et télécharge le template **Debian 13 (trixie) si dispo, sinon Debian 12** (`pveam`, `OS_TEMPLATE=auto` ; forcer avec `OS_TEMPLATE=debian-12-standard`),
+2. crée un LXC **unprivileged** (rootfs 12 Go, 2 cores, **4 Go RAM** — le build Vite/tsc est gourmand — surchargeable via env `DISK_GO`, `CORES`, `RAM_MB`, `STORAGE`, `BRIDGE`),
 3. pousse l'install script dans le CT et l'exécute.
 
-## Ce que fait l'installation (dans le LXC)
+## Ce que fait l'installation (dans le LXC) — pensé pour une Debian fraîche
 
-- PostgreSQL + user/db `entrepot` (mot de passe aléatoire),
-- Node.js 20 (NodeSource), nginx, ufw (22/80/443),
-- clone du dépôt (`REPO`/`BRANCH`), `npm ci`, `prisma migrate deploy`, build backend + frontend,
-- secrets générés en local (`openssl rand`) dans `backend/.env` (chmod 600) : `SESSION_SECRET`, `ADMIN_PASSWORD`, `STORAGE_MASTER_KEY`, `DB_PASSWORD`,
+- paquets : PostgreSQL + client, nginx, git, curl, openssl, ufw, xz-utils (pas de `sudo` : le script détecte root et utilise `runuser`),
+- **Node.js 22 via le tarball officiel** nodejs.org (pas NodeSource, dont le repo peut manquer sur trixie) — `NODE_VERSION` surchargeable,
+- PostgreSQL démarré via `pg_ctlcluster` (fonctionne même sans systemd comme PID 1),
+- clone du dépôt (`REPO`/`BRANCH`) ou `git pull` si relancé, `npm ci`, `prisma migrate deploy`, build backend + frontend,
+- secrets générés en local (`openssl rand`) dans `backend/.env` (chmod 600, chown entrepot) : `SESSION_SECRET`, `ADMIN_PASSWORD`, `STORAGE_MASTER_KEY`, `DB_PASSWORD` — **conservés si le .env existe déjà** (relancer le script ne casse pas les sessions/chiffrement ; `FORCE_REGEN=1` pour forcer),
 - service systemd `entrepot-backend` (restart auto) : https://github.com/mateis-rgb/entrepot/blob/master/scripts/proxmox/install/entrepot-install.sh
 - nginx en reverse proxy (`/api/`, `/uploads/` → 127.0.0.1:3001, SPA sinon),
-- backups quotidiens gérés par le backend lui-même (`BACKUP_DIR`, pg_dump à 3h).
+- ufw (22/80/443) en best-effort (peut échouer en conteneur non privilégié),
+- backups quotidiens gérés par le backend lui-même (`BACKUP_DIR`, pg_dump à 3h),
+- attente du `/health` (max 60s) avec message de debug `journalctl` en cas d'échec.
 
 ## Après le déploiement
 

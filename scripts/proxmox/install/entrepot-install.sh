@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# L'Entrepôt — installation DANS le LXC (Debian 12), exécuté par pct exec
+# L'Entrepôt — installation DANS le LXC (Debian 12 ou 13), exécuté par pct exec
+# Robuste pour installations fraîches : pas de sudo (runuser), Node via tarball officiel,
+# PostgreSQL via pg_ctlcluster, idempotent (relançable sans régénérer les secrets).
 # Power of 10 (shell) : set -euo pipefail, fonctions < 60 lignes, local, retours vérifiés, boucles bornées
 set -euo pipefail
 
@@ -7,16 +9,17 @@ REPO="${REPO:-https://github.com/mateis-rgb/entrepot.git}"
 BRANCH="${BRANCH:-master}"
 APP_DIR="/opt/entrepot"
 ENV_FILE="$APP_DIR/backend/.env"
+NODE_VERSION="${NODE_VERSION:-v22.14.0}"
+FORCE_REGEN="${FORCE_REGEN:-0}" # 1 = régénérer les secrets même si .env existe
 
 R() { printf '\033[32m[OK]\033[0m %s\n' "$*"; }
 D() { printf '\033[34m>>\033[0m %s\n' "$*"; }
 DIE() { printf '\033[31m[ERR]\033[0m %s\n' "$*" >&2; exit 1; }
 
-# Détection root : si root, on exécute via runuser (pas de sudo, absent d'un LXC frais)
 IS_ROOT=false
 if [ "$(id -u)" -eq 0 ]; then IS_ROOT=true; fi
 
-as_user() { # as_user <user> <commande...> — root: runuser, sinon exécution directe (on suppose le bon user)
+as_user() { # as_user <user> <cmd...> — root: runuser (pas de sudo dans un LXC frais), sinon direct
     local u="$1"
     shift
     if [ "$IS_ROOT" = true ]; then
@@ -26,41 +29,94 @@ as_user() { # as_user <user> <commande...> — root: runuser, sinon exécution d
     fi
 }
 
+check_user() {
+    if [ "$IS_ROOT" = false ] && [ "$(id -un)" != "entrepot" ]; then
+        DIE "Lancer en root (pct exec) ou en tant qu'utilisateur entrepot — pas en tant que $(id -un)"
+    fi
+    command -v apt-get >/dev/null 2>&1 || DIE "Pas un système Debian/Ubuntu (apt-get introuvable)"
+}
+
 install_packages() {
-    D "Mise à jour apt + paquets système"
+    D "apt update + paquets système"
     apt-get update -qq || DIE "apt-get update a échoué"
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-        postgresql nginx git curl openssl ca-certificates ufw build-essential \
+        postgresql postgresql-client nginx git curl openssl ca-certificates ufw xz-utils \
         || DIE "installation des paquets a échoué"
     R "Paquets installés"
 }
 
-install_node20() {
+install_node() { # Node via tarball officiel (indépendant des repos NodeSource)
     if command -v node >/dev/null 2>&1 && [ "$(node -v | cut -d. -f1 | tr -d v)" -ge 20 ]; then
         R "Node $(node -v) déjà présent"
-        return
+        return 0
     fi
-    D "Installation de Node.js 20 (NodeSource)"
-    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - || DIE "NodeSource a échoué"
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nodejs || DIE "install nodejs a échoué"
+    D "Téléchargement de Node.js $NODE_VERSION (tarball officiel)"
+    local url="/tmp/node.tar.xz"
+    curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz" -o "$url" \
+        || DIE "Téléchargement de Node a échoué"
+    tar -xJf "$url" -C /tmp || DIE "Extraction de Node a échoué"
+    mv "/tmp/node-${NODE_VERSION}-linux-x64" /usr/local/lib/nodejs
+    ln -sf /usr/local/lib/nodejs/bin/node /usr/local/bin/node
+    ln -sf /usr/local/lib/nodejs/bin/npm /usr/local/bin/npm
+    ln -sf /usr/local/lib/nodejs/bin/npx /usr/local/bin/npx
+    rm -f "$url"
     R "Node $(node -v) installé"
 }
 
-create_db() {
-    D "Création de la base PostgreSQL"
-    local db_pass
-    db_pass="$(openssl rand -hex 16)"
-    as_user postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER entrepot WITH PASSWORD '$db_pass';" \
-        || as_user postgres psql -c "ALTER USER entrepot WITH PASSWORD '$db_pass';"
-    as_user postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE entrepot OWNER entrepot;" \
-        || D "La base existe déjà, on continue"
-    printf '%s' "$db_pass" > /tmp/.entrepot_db_pass
-    chmod 600 /tmp/.entrepot_db_pass
-    R "Base entrepot créée"
+setup_postgres() { # démarre le cluster même sans systemd actif
+    local pg_ver
+    pg_ver="$(ls /etc/postgresql 2>/dev/null | head -1)"
+    [ -n "$pg_ver" ] || DIE "Aucun cluster PostgreSQL trouvé dans /etc/postgresql"
+    pg_ctlcluster "$pg_ver" main start 2>/dev/null || systemctl start postgresql || DIE "PostgreSQL ne démarre pas"
+    systemctl enable postgresql >/dev/null 2>&1 || true
+    R "PostgreSQL $pg_ver démarré"
 }
 
-write_env() {
-    D "Génération des secrets + .env backend (chmod 600)"
+create_db() { # idempotent : ne recrée pas user/base si existants
+    D "Base PostgreSQL entrepot"
+    local db_pass
+    if [ -f /tmp/.entrepot_db_pass ]; then
+        db_pass="$(cat /tmp/.entrepot_db_pass)"
+    else
+        db_pass="$(openssl rand -hex 16)"
+        printf '%s' "$db_pass" > /tmp/.entrepot_db_pass
+        chmod 600 /tmp/.entrepot_db_pass
+    fi
+    local has_user
+    has_user="$(as_user postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='entrepot'")"
+    if [ "$has_user" != "1" ]; then
+        as_user postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER entrepot WITH PASSWORD '$db_pass';" \
+            || DIE "CREATE USER a échoué"
+    fi
+    local has_db
+    has_db="$(as_user postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='entrepot'")"
+    if [ "$has_db" != "1" ]; then
+        as_user postgres createdb -O entrepot entrepot || DIE "createdb a échoué"
+    fi
+    R "Base entrepot prête"
+}
+
+clone_or_pull() { # idempotent
+    if [ -d "$APP_DIR/.git" ]; then
+        D "Dépôt existant : pull $BRANCH"
+        as_user entrepot git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH" || DIE "git fetch a échoué"
+        as_user entrepot git -C "$APP_DIR" checkout "$BRANCH" || DIE "git checkout a échoué"
+        as_user entrepot git -C "$APP_DIR" reset --hard "origin/$BRANCH" || DIE "git reset a échoué"
+    else
+        D "Clone $REPO (branche $BRANCH)"
+        as_user entrepot git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR" || DIE "git clone a échoué"
+    fi
+    [ "$IS_ROOT" = true ] && chown -R entrepot:entrepot "$APP_DIR"
+    R "Dépôt à jour dans $APP_DIR"
+}
+
+write_env() { # ne régénère PAS les secrets si .env existe (sauf FORCE_REGEN=1)
+    if [ -f "$ENV_FILE" ] && [ "$FORCE_REGEN" != "1" ]; then
+        D ".env existant conservé (FORCE_REGEN=1 pour régénérer)"
+        [ "$IS_ROOT" = true ] && chown entrepot:entrepot "$ENV_FILE"
+        return 0
+    fi
+    D "Génération des secrets + .env (chmod 600)"
     local db_pass session_secret admin_pass master_key
     db_pass="$(cat /tmp/.entrepot_db_pass)"
     session_secret="$(openssl rand -hex 32)"
@@ -82,36 +138,27 @@ CORS_ORIGIN=http://localhost
 EOF
     chmod 600 "$ENV_FILE"
     [ "$IS_ROOT" = true ] && chown entrepot:entrepot "$ENV_FILE"
-    rm -f /tmp/.entrepot_db_pass
     printf '%s' "$admin_pass" > /tmp/.entrepot_admin_pass
     chmod 600 /tmp/.entrepot_admin_pass
-    R ".env généré (secrets aléatoires)"
-}
-
-clone_repo() {
-    D "Clone du dépôt $REPO (branche $BRANCH)"
-    as_user entrepot git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR" \
-        || DIE "git clone a échoué (repo/branch ?)"
-    chown -R entrepot:entrepot "$APP_DIR"
-    R "Dépôt cloné dans $APP_DIR"
+    R ".env généré"
 }
 
 build_backend() {
-    D "Install + build backend"
+    D "npm ci + prisma + build backend"
     cd "$APP_DIR/backend"
     as_user entrepot npm ci --no-audit --no-fund || DIE "npm ci backend a échoué"
     as_user entrepot npx prisma generate || DIE "prisma generate a échoué"
-    as_user entrepot npx prisma migrate deploy || DIE "prisma migrate deploy a échoué (DATABASE_URL dans .env ?)"
+    as_user entrepot npx prisma migrate deploy || DIE "prisma migrate deploy a échoué"
     as_user entrepot npm run build || DIE "build backend a échoué"
-    R "Backend buildé (dist/)"
+    R "Backend buildé"
 }
 
 build_frontend() {
-    D "Build frontend (Vite)"
+    D "npm ci + build frontend"
     cd "$APP_DIR/frontend"
     as_user entrepot npm ci --no-audit --no-fund || DIE "npm ci frontend a échoué"
     as_user entrepot npm run build || DIE "build frontend a échoué"
-    R "Frontend buildé (dist/)"
+    R "Frontend buildé"
 }
 
 setup_systemd() {
@@ -126,7 +173,7 @@ Type=simple
 User=entrepot
 WorkingDirectory=${APP_DIR}/backend
 EnvironmentFile=${ENV_FILE}
-ExecStart=/usr/bin/node dist/index.js
+ExecStart=/usr/local/bin/node dist/index.js
 Restart=always
 RestartSec=5
 
@@ -139,7 +186,7 @@ EOF
 }
 
 setup_nginx() {
-    D "Configuration nginx (reverse proxy + SPA)"
+    D "nginx (reverse proxy + SPA)"
     cat > /etc/nginx/sites-available/entrepot <<'EOF'
 server {
     listen 80 default_server;
@@ -175,21 +222,21 @@ EOF
     ln -sf /etc/nginx/sites-available/entrepot /etc/nginx/sites-enabled/entrepot
     rm -f /etc/nginx/sites-enabled/default
     nginx -t || DIE "nginx -t a échoué"
-    systemctl enable --now nginx
+    systemctl enable --now nginx || systemctl reload nginx || DIE "nginx ne démarre pas"
     R "nginx actif"
 }
 
-setup_firewall() {
-    D "Pare-feu ufw (22, 80, 443)"
+setup_firewall() { # best-effort : ufw peut échouer dans un conteneur non privilégié
+    D "Pare-feu ufw (22, 80, 443) — best effort"
     ufw allow OpenSSH >/dev/null 2>&1 || true
     ufw allow 80/tcp >/dev/null 2>&1 || true
     ufw allow 443/tcp >/dev/null 2>&1 || true
-    ufw --force enable >/dev/null 2>&1 || D "ufw non activé (conteneur sans droits ?)"
+    ufw --force enable >/dev/null 2>&1 || D "ufw non activé (conteneur non privilégié ?) — ports ouverts au niveau PVE"
     R "Pare-feu configuré"
 }
 
-wait_backend() {
-    D "Attente du démarrage de l'API (max 60s)"
+wait_backend() { # boucle bornée : max 60s
+    D "Attente de l'API (max 60s)"
     local i
     for i in $(seq 1 60); do
         if curl -fsS -o /dev/null http://127.0.0.1:3001/health 2>/dev/null; then
@@ -198,19 +245,18 @@ wait_backend() {
         fi
         sleep 1
     done
-    DIE "L'API ne répond pas sur :3001/health après 60s (voir journalctl -u entrepot-backend)"
+    DIE "API muette sur :3001/health — voir: journalctl -u entrepot-backend -n 100"
 }
 
 main() {
-    if [ "$IS_ROOT" = false ] && [ "$(id -un)" != "entrepot" ]; then
-        DIE "Lancer en root (pct exec) ou en tant qu'utilisateur entrepot — pas en tant que $(id -un)"
-    fi
+    check_user
     install_packages
-    install_node20
+    install_node
     id entrepot >/dev/null 2>&1 || useradd -r -m -d "$APP_DIR" -s /usr/sbin/nologin entrepot
-    clone_repo
+    setup_postgres
+    clone_or_pull
     create_db
-    write_env # avant migrate deploy : DATABASE_URL doit exister
+    write_env # avant migrate deploy
     build_backend
     build_frontend
     setup_systemd
