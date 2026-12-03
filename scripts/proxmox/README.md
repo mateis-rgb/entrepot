@@ -29,10 +29,25 @@ Avec des paramètres explicites :
 curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/ct/entrepot.sh | env CT_ID=130 IP_CIDR=192.168.1.50/24 GW=192.168.1.1 BRANCH=master bash
 ```
 
-Le script demande interactivement : ID du CT, hostname, IP (ou `dhcp`), branche git (en non interactif — `curl | bash` sans TTY — les valeurs par défaut sont prises). Puis il :
+Le script demande **interactivement tous les paramètres du LXC**, avec des défauts détectés sur l'hôte (en non interactif — `curl | bash` sans TTY — les défauts sont pris, et chaque paramètre reste surchargeable par variable d'env avant le lancement) :
 
-1. choisit et télécharge le template **Debian 13 (trixie) si dispo, sinon Debian 12** (`pveam`, `OS_TEMPLATE=auto` ; forcer avec `OS_TEMPLATE=debian-12-standard`),
-2. crée un LXC **unprivileged** (rootfs 12 Go, 2 cores, **4 Go RAM** — le build Vite/tsc est gourmand — surchargeable via env `DISK_GO`, `CORES`, `RAM_MB`, `STORAGE`, `BRIDGE`),
+| Paramètre | Défaut | Variable d'env |
+|---|---|---|
+| ID du CT | `130` | `CT_ID` |
+| Hostname | `entrepot` | `HOSTNAME_LXC` |
+| Storage rootfs | `local-lvm` si dispo, sinon 1er storage rootdir détecté | `STORAGE` (choix validé contre `pvesm status`) |
+| Disque | `12` Go (4–500) | `DISK_GO` |
+| Cores | `2` (1–nproc) | `CORES` |
+| RAM | `4096` Mo (1024–65536, le build Vite/tsc est gourmand) | `RAM_MB` |
+| Bridge | `vmbr0` si présent, sinon 1er bridge détecté | `BRIDGE` (choix validé) |
+| IP | `dhcp` ou CIDR + passerelle | `IP_CIDR`, `GW` |
+| Template OS | `auto` = **Debian 13 (trixie) préféré, fallback 12** | `OS_TEMPLATE` |
+| Branche git | `master` | `BRANCH` |
+
+Puis il :
+
+1. télécharge le template choisi (`pveam`),
+2. crée un LXC **unprivileged**,
 3. pousse l'install script dans le CT et l'exécute.
 
 ## Ce que fait l'installation (dans le LXC) — pensé pour une Debian fraîche

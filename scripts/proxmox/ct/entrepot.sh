@@ -30,6 +30,81 @@ ASK() { # ASK var défaut message — non interactif (curl|bash sans TTY) = déf
     printf -v "$var" '%s' "$val"
 }
 
+ASK_CHOICE() { # ASK_CHOICE var défaut "choix1 choix2 ..." message — valide contre la liste, max 5 essais
+    local var="$1" default="$2" choices="$3" msg="$4" i
+    for i in 1 2 3 4 5; do
+        ASK "$var" "$default" "$msg [$choices]"
+        case " $choices " in *" ${!var} "*) return 0 ;; esac
+        D "Valeur invalide (attendu un de: $choices)"
+    done
+    DIE "Trop de tentatives pour: $msg"
+}
+
+ASK_NUM() { # ASK_NUM var défaut min max message — entier dans [min,max], max 5 essais
+    local var="$1" default="$2" min="$3" max="$4" msg="$5" i val
+    for i in 1 2 3 4 5; do
+        ASK "$var" "$default" "$msg ($min-$max)"
+        val="${!var}"
+        if printf '%s' "$val" | grep -qE '^[0-9]+$' && [ "$val" -ge "$min" ] && [ "$val" -le "$max" ]; then return 0; fi
+        D "Valeur invalide (entier entre $min et $max)"
+    done
+    DIE "Trop de tentatives pour: $msg"
+}
+
+list_storages() { # storages capables d'héberger un rootfs de CT
+    pvesm status -content rootdir,vztmpl 2>/dev/null | awk 'NR>1 {print $1}' | sort -u
+}
+
+default_storage() {
+    local s
+    s="$(list_storages | grep -x 'local-lvm' || true)"
+    if [ -n "$s" ]; then printf 'local-lvm'; return; fi
+    list_storages | head -1
+}
+
+list_bridges() {
+    local b
+    b="$(ip -o link show type bridge 2>/dev/null | awk -F': ' '{print $2}' | sort -u)"
+    if [ -z "$b" ]; then
+        b="$(grep -oE '^[a-z]+[0-9]+' /etc/network/interfaces 2>/dev/null | sort -u || true)"
+    fi
+    printf '%s' "$b"
+}
+
+default_bridge() {
+    local b
+    b="$(list_bridges | grep -x 'vmbr0' || true)"
+    if [ -n "$b" ]; then printf 'vmbr0'; return; fi
+    list_bridges | head -1
+}
+
+prompt_params() { # tous les paramètres du LXC, interactifs avec défauts détectés
+    local storages bridges nproc
+    storages="$(list_storages | tr '\n' ' ' | sed 's/ $//')"
+    bridges="$(list_bridges | tr '\n' ' ' | sed 's/ $//')"
+    nproc="$(nproc 2>/dev/null || echo 2)"
+    [ "$nproc" -ge 2 ] || nproc=2
+    ASK CT_ID "$CT_ID" "ID du conteneur (CT)"
+    ASK HOSTNAME_LXC "$HOSTNAME_LXC" "Hostname du conteneur"
+    if [ -n "$storages" ]; then
+        ASK_CHOICE STORAGE "$(default_storage)" "$storages" "Storage pour le rootfs"
+    else
+        ASK STORAGE "$STORAGE" "Storage pour le rootfs"
+    fi
+    ASK_NUM DISK_GO "$DISK_GO" 4 500 "Taille du disque (Go)"
+    ASK_NUM CORES "$CORES" 1 "$nproc" "Nombre de cores CPU"
+    ASK_NUM RAM_MB "$RAM_MB" 1024 65536 "RAM (Mo)"
+    if [ -n "$bridges" ]; then
+        ASK_CHOICE BRIDGE "$(default_bridge)" "$bridges" "Bridge réseau"
+    else
+        ASK BRIDGE "$BRIDGE" "Bridge réseau"
+    fi
+    ASK IP_CIDR "$IP_CIDR" "IP du conteneur (dhcp ou CIDR ex 192.168.1.50/24)"
+    if [ "$IP_CIDR" != "dhcp" ]; then ASK GW "$GW" "Passerelle"; fi
+    ASK OS_TEMPLATE "$OS_TEMPLATE" "Template OS (auto = debian-13 puis 12, ou ex debian-12-standard)"
+    ASK BRANCH "$BRANCH" "Branche git à déployer"
+}
+
 check_host() {
     [ "$(id -u)" -eq 0 ] || DIE "En root sur l'hôte Proxmox VE requis (pas dans un CT)"
     command -v pct >/dev/null 2>&1 || DIE "pct introuvable : es-tu bien sur l'hôte PVE ?"
@@ -130,12 +205,8 @@ print_summary() {
 
 main() {
     HDR "L'Entrepôt — déploiement LXC Proxmox (v2)"
-    ASK CT_ID "$CT_ID" "ID du conteneur"
-    ASK HOSTNAME_LXC "$HOSTNAME_LXC" "Hostname du conteneur"
-    ASK IP_CIDR "$IP_CIDR" "IP du conteneur (dhcp ou CIDR ex 192.168.1.50/24)"
-    if [ "$IP_CIDR" != "dhcp" ]; then ASK GW "$GW" "Passerelle"; fi
-    ASK BRANCH "$BRANCH" "Branche git à déployer"
-    check_host
+    check_host # avant les questions : permet de détecter storages/bridges
+    prompt_params
     create_container
     run_install
     print_summary
