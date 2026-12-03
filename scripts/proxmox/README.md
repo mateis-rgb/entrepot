@@ -38,6 +38,8 @@ Ou depuis la console du CT (PVE → CT → Console) :
 curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/install/entrepot-install.sh | bash
 ```
 
+> ⚠️ Si `/opt/entrepot` existe déjà et n'est pas vide (home créé par une ancienne tentative), vide-le d'abord : `rm -rf /opt/entrepot` puis relance. Le script est idempotent **à partir du premier clone réussi**.
+
 Avec des paramètres (branche, version de Node, régénération des secrets) :
 
 ```bash

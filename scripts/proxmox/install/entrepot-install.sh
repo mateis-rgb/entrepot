@@ -96,13 +96,18 @@ create_db() { # idempotent : ne recrée pas user/base si existants
     R "Base entrepot prête"
 }
 
-clone_or_pull() { # idempotent
+clone_or_pull() { # idempotent ; APP_DIR doit être vide ou déjà un clone
     if [ -d "$APP_DIR/.git" ]; then
         D "Dépôt existant : pull $BRANCH"
         as_user entrepot git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH" || DIE "git fetch a échoué"
         as_user entrepot git -C "$APP_DIR" checkout "$BRANCH" || DIE "git checkout a échoué"
         as_user entrepot git -C "$APP_DIR" reset --hard "origin/$BRANCH" || DIE "git reset a échoué"
     else
+        if [ -d "$APP_DIR" ] && [ -n "$(ls -A "$APP_DIR" 2>/dev/null)" ]; then
+            DIE "$APP_DIR existe et n'est pas vide — le vider (rm -rf $APP_DIR/*) ou changer APP_DIR"
+        fi
+        mkdir -p "$APP_DIR"
+        [ "$IS_ROOT" = true ] && chown entrepot:entrepot "$APP_DIR"
         D "Clone $REPO (branche $BRANCH)"
         as_user entrepot git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR" || DIE "git clone a échoué"
     fi
@@ -252,7 +257,8 @@ main() {
     check_user
     install_packages
     install_node
-    id entrepot >/dev/null 2>&1 || useradd -r -m -d "$APP_DIR" -s /usr/sbin/nologin entrepot
+    # home par défaut (/home/entrepot, pour le cache npm) — PAS dans APP_DIR, sinon le clone échoue
+    id entrepot >/dev/null 2>&1 || useradd -r -m -s /usr/sbin/nologin entrepot
     setup_postgres
     clone_or_pull
     create_db
