@@ -131,7 +131,7 @@ write_env() { # ne régénère PAS les secrets si .env existe (sauf FORCE_REGEN=
     session_secret="$(openssl rand -hex 32)"
     admin_pass="$(openssl rand -base64 18 | tr -d '/+=')"
     master_key="$(openssl rand -hex 32)"
-    umask 077
+    ( umask 077 # .env en 600 uniquement — pas de fuite du umask sur le reste du script
     cat > "$ENV_FILE" <<EOF
 NODE_ENV=production
 PORT=3001
@@ -145,6 +145,7 @@ STORAGE_MASTER_KEY=${master_key}
 HTTPS=false
 CORS_ORIGIN=http://localhost
 EOF
+    )
     chmod 600 "$ENV_FILE"
     [ "$IS_ROOT" = true ] && chown entrepot:entrepot "$ENV_FILE"
     printf '%s' "$admin_pass" > /tmp/.entrepot_admin_pass
@@ -167,6 +168,8 @@ build_frontend() {
     cd "$APP_DIR/frontend"
     as_user entrepot npm ci --no-audit --no-fund || DIE "npm ci frontend a échoué"
     as_user entrepot npm run build || DIE "build frontend a échoué"
+    # le dist doit être lisible par nginx (www-data) : umask restrictif éventuel → a+rX défensif
+    [ "$IS_ROOT" = true ] && chmod -R a+rX "$APP_DIR/frontend/dist"
     R "Frontend buildé"
 }
 
