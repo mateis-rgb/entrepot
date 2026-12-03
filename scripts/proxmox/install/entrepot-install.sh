@@ -229,8 +229,16 @@ EOF
     ln -sf /etc/nginx/sites-available/entrepot /etc/nginx/sites-enabled/entrepot
     rm -f /etc/nginx/sites-enabled/default
     nginx -t || DIE "nginx -t a échoué"
-    systemctl enable --now nginx || systemctl reload nginx || DIE "nginx ne démarre pas"
-    R "nginx actif"
+    systemctl enable nginx >/dev/null 2>&1 || true
+    # enable --now ne recharge PAS la conf si nginx tourne déjà (démarré par le paquet) → reload explicite
+    if systemctl is-active --quiet nginx; then
+        systemctl reload nginx || DIE "nginx reload a échoué"
+    else
+        systemctl start nginx || DIE "nginx ne démarre pas"
+    fi
+    sleep 1
+    curl -fsS http://127.0.0.1/ 2>/dev/null | grep -qi "entrepot" || DIE "nginx ne sert pas l'app (page par défaut ?) — voir /etc/nginx/sites-enabled/"
+    R "nginx actif et sert l'app"
 }
 
 setup_firewall() { # best-effort : ufw peut échouer dans un conteneur non privilégié
