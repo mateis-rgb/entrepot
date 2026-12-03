@@ -65,9 +65,10 @@ pct exec 130 -- env BRANCH=master NODE_VERSION=v22.14.0 bash -c "curl -fsSL http
 
 ## 3. Après l'installation
 
-- URL : `http://<IP-du-CT>`
+- URL : **`http://<IP-du-CT>`** (port 80 — l'installation de base est en **HTTP**, rien n'écoute sur le 443 : `https://` donnera `ERR_CONNECTION_REFUSED`)
+- Diagnostic rapide dans le CT : `ss -tlnp | grep -E ':(80|3001)'` (nginx sur :80, backend sur :3001) et `curl -s http://127.0.0.1:3001/health`
 - Login : `admin@entrepot.local` + mot de passe affiché à la fin (généré aléatoirement — change-le à la première connexion). On le retrouve aussi avec : `pct exec 130 -- cat /tmp/.entrepot_admin_pass`
-- HTTPS : mets un reverse proxy devant le LXC (ex: Traefik, voir https://github.com/mateis-rgb/entrepot/blob/master/docker/docs/DEPLOY-PROD.md), puis `HTTPS=true` + `CORS_ORIGIN=https://ton-domaine` dans `backend/.env` et `systemctl restart entrepot-backend`.
+- HTTPS : mets un reverse proxy avec certificat devant le LXC sur l'hôte PVE (Nginx Proxy Manager, ou Traefik voir https://github.com/mateis-rgb/entrepot/blob/master/docker/docs/DEPLOY-PROD.md), pointant vers `http://<ip-du-lxc>` — le LXC reste en HTTP interne. Si tu actives `HTTPS=true` dans `/opt/entrepot/backend/.env`, mets aussi `CORS_ORIGIN=https://ton-domaine` puis `systemctl restart entrepot-backend`.
 
 ## Mise à jour
 
