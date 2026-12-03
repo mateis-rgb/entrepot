@@ -1,78 +1,76 @@
-# Déploiement Proxmox VE (LXC) — style community-scripts
+# Déploiement dans un LXC Proxmox — un seul script d'installation
 
 Dépôt : **https://github.com/mateis-rgb/entrepot**
 
-Deux scripts :
+Un seul script : `install/entrepot-install.sh`, à exécuter **en root dans le LXC**.
 
 | Script | Rôle | URL copiable |
 |---|---|---|
-| `ct/entrepot.sh` | hôte PVE (root) : crée le LXC, pousse et exécute l'install | https://github.com/mateis-rgb/entrepot/blob/master/scripts/proxmox/ct/entrepot.sh |
-| `install/entrepot-install.sh` | dans le CT (Debian 12) : installe tout | https://github.com/mateis-rgb/entrepot/blob/master/scripts/proxmox/install/entrepot-install.sh |
+| `install/entrepot-install.sh` | tout installer dans le LXC (Debian 12 ou 13) | https://github.com/mateis-rgb/entrepot/blob/master/scripts/proxmox/install/entrepot-install.sh |
 
-## Usage (copier-coller sur l'hôte Proxmox VE, en root)
+## 1. Créer le LXC (manuel, via l'interface Proxmox ou en CLI)
 
-En une ligne (le script télécharge lui-même l'install depuis GitHub) :
+Via l'interface PVE : **Datacenter → Créer CT** — template **Debian 13 (trixie)** (ou 12), unprivileged, disque ≥ 12 Go, RAM ≥ 4 Go (le build Vite/tsc est gourmand), 2 cores, réseau DHCP ou IP fixe.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/ct/entrepot.sh | bash
-```
-
-Ou depuis un clone du dépôt :
+Ou en CLI sur l'hôte PVE (exemple, à adapter) :
 
 ```bash
-git clone --depth 1 https://github.com/mateis-rgb/entrepot.git && bash entrepot/scripts/proxmox/ct/entrepot.sh
+pveam update
+pveam download local debian-13-standard_13.0-1_amd64.tar.zst   # nom exact: pveam available | grep debian-13
+pct create 130 local:vztmpl/debian-13-standard_13.0-1_amd64.tar.zst \
+  --hostname entrepot --storage local-lvm --rootfs local-lvm:12 \
+  --cores 2 --memory 4096 --swap 0 --net0 name=eth0,bridge=vmbr0,ip=dhcp \
+  --unprivileged 1 --features keyctl=1 --onboot 1
+pct start 130
 ```
 
-Avec des paramètres explicites :
+## 2. Lancer l'installation dans le LXC (en root)
+
+One-liner depuis l'hôte PVE (télécharge et exécute le script) :
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/ct/entrepot.sh | env CT_ID=130 IP_CIDR=192.168.1.50/24 GW=192.168.1.1 BRANCH=master bash
+pct exec 130 -- bash -c "curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/install/entrepot-install.sh | bash"
 ```
 
-Le script demande **interactivement tous les paramètres du LXC**, avec des défauts détectés sur l'hôte (en non interactif — `curl | bash` sans TTY — les défauts sont pris, et chaque paramètre reste surchargeable par variable d'env avant le lancement) :
+Ou depuis la console du CT (PVE → CT → Console) :
 
-| Paramètre | Défaut | Variable d'env |
+```bash
+curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/install/entrepot-install.sh | bash
+```
+
+Avec des paramètres (branche, version de Node, régénération des secrets) :
+
+```bash
+pct exec 130 -- env BRANCH=master NODE_VERSION=v22.14.0 bash -c "curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/install/entrepot-install.sh | bash"
+```
+
+| Variable d'env | Défaut | Rôle |
 |---|---|---|
-| ID du CT | `130` | `CT_ID` |
-| Hostname | `entrepot` | `HOSTNAME_LXC` |
-| Storage rootfs | `local-lvm` si dispo, sinon 1er storage rootdir détecté | `STORAGE` (choix validé contre `pvesm status`) |
-| Disque | `12` Go (4–500) | `DISK_GO` |
-| Cores | `2` (1–nproc) | `CORES` |
-| RAM | `4096` Mo (1024–65536, le build Vite/tsc est gourmand) | `RAM_MB` |
-| Bridge | `vmbr0` si présent, sinon 1er bridge détecté | `BRIDGE` (choix validé) |
-| IP | `dhcp` ou CIDR + passerelle | `IP_CIDR`, `GW` |
-| Template OS | `auto` = **Debian 13 (trixie) préféré, fallback 12** | `OS_TEMPLATE` |
-| Branche git | `master` | `BRANCH` |
+| `REPO` | `https://github.com/mateis-rgb/entrepot.git` | dépôt à cloner |
+| `BRANCH` | `master` | branche/tag à déployer |
+| `NODE_VERSION` | `v22.14.0` | version du tarball Node officiel |
+| `FORCE_REGEN` | `0` | `1` = régénérer les secrets même si `.env` existe |
 
-Puis il :
+## Ce que fait le script (dans le LXC, pensé pour une Debian fraîche)
 
-1. télécharge le template choisi (`pveam`),
-2. crée un LXC **unprivileged**,
-3. pousse l'install script dans le CT et l'exécute.
+- paquets : PostgreSQL + client, nginx, git, curl, openssl, ufw, xz-utils — **pas de `sudo`** : détection root + `runuser` (refuse de tourner si ni root ni `entrepot`),
+- **Node.js via tarball officiel** nodejs.org (pas NodeSource, dont le repo peut manquer sur trixie),
+- PostgreSQL démarré via `pg_ctlcluster` (marche même sans systemd comme PID 1),
+- clone du dépôt (ou `git pull` si relancé), `npm ci`, `prisma migrate deploy`, build backend + frontend,
+- secrets générés en local (`openssl rand`) dans `backend/.env` (chmod 600, chown entrepot) : `SESSION_SECRET`, `ADMIN_PASSWORD`, `STORAGE_MASTER_KEY`, `DB_PASSWORD` — **conservés si le .env existe déjà** (relancer ne casse pas sessions/chiffrement),
+- service systemd `entrepot-backend` (restart auto), nginx en reverse proxy (`/api/`, `/uploads/` → 127.0.0.1:3001, SPA sinon),
+- ufw (22/80/443) en best-effort, attente du `/health` (max 60s) avec hint `journalctl -u entrepot-backend` en cas d'échec.
 
-## Ce que fait l'installation (dans le LXC) — pensé pour une Debian fraîche
-
-- paquets : PostgreSQL + client, nginx, git, curl, openssl, ufw, xz-utils (pas de `sudo` : le script détecte root et utilise `runuser`),
-- **Node.js 22 via le tarball officiel** nodejs.org (pas NodeSource, dont le repo peut manquer sur trixie) — `NODE_VERSION` surchargeable,
-- PostgreSQL démarré via `pg_ctlcluster` (fonctionne même sans systemd comme PID 1),
-- clone du dépôt (`REPO`/`BRANCH`) ou `git pull` si relancé, `npm ci`, `prisma migrate deploy`, build backend + frontend,
-- secrets générés en local (`openssl rand`) dans `backend/.env` (chmod 600, chown entrepot) : `SESSION_SECRET`, `ADMIN_PASSWORD`, `STORAGE_MASTER_KEY`, `DB_PASSWORD` — **conservés si le .env existe déjà** (relancer le script ne casse pas les sessions/chiffrement ; `FORCE_REGEN=1` pour forcer),
-- service systemd `entrepot-backend` (restart auto) : https://github.com/mateis-rgb/entrepot/blob/master/scripts/proxmox/install/entrepot-install.sh
-- nginx en reverse proxy (`/api/`, `/uploads/` → 127.0.0.1:3001, SPA sinon),
-- ufw (22/80/443) en best-effort (peut échouer en conteneur non privilégié),
-- backups quotidiens gérés par le backend lui-même (`BACKUP_DIR`, pg_dump à 3h),
-- attente du `/health` (max 60s) avec message de debug `journalctl` en cas d'échec.
-
-## Après le déploiement
+## 3. Après l'installation
 
 - URL : `http://<IP-du-CT>`
-- Login : `admin@entrepot.local` + mot de passe affiché à la fin du script (généré aléatoirement — change-le à la première connexion).
-- HTTPS : mets un reverse proxy devant le LXC, ou inspire-toi de l'overlay Docker prod : https://github.com/mateis-rgb/entrepot/blob/master/docker/docker-compose.prod.yml (Traefik + Let's Encrypt, doc : https://github.com/mateis-rgb/entrepot/blob/master/docker/docs/DEPLOY-PROD.md), puis `HTTPS=true` + `CORS_ORIGIN` dans `backend/.env`.
+- Login : `admin@entrepot.local` + mot de passe affiché à la fin (généré aléatoirement — change-le à la première connexion). On le retrouve aussi avec : `pct exec 130 -- cat /tmp/.entrepot_admin_pass`
+- HTTPS : mets un reverse proxy devant le LXC (ex: Traefik, voir https://github.com/mateis-rgb/entrepot/blob/master/docker/docs/DEPLOY-PROD.md), puis `HTTPS=true` + `CORS_ORIGIN=https://ton-domaine` dans `backend/.env` et `systemctl restart entrepot-backend`.
 
-## Mise à jour du LXC
+## Mise à jour
 
 ```bash
-pct exec <CT_ID> -- bash -c 'cd /opt/entrepot && sudo -u entrepot git fetch origin && sudo -u entrepot git checkout <tag> && cd backend && sudo -u entrepot npm ci && sudo -u entrepot npx prisma migrate deploy && sudo -u entrepot npm run build && systemctl restart entrepot-backend && cd ../frontend && sudo -u entrepot npm ci && sudo -u entrepot npm run build && systemctl reload nginx'
+pct exec 130 -- bash -c "curl -fsSL https://raw.githubusercontent.com/mateis-rgb/entrepot/master/scripts/proxmox/install/entrepot-install.sh | env BRANCH=v0.3.0 bash"
 ```
 
-Ou via l'interface de l'app : settings/about → bouton « mettre à jour » (prépare backup + tag + commandes) — voir https://github.com/mateis-rgb/entrepot/tree/master/frontend/src/components/settings (UpdateSection).
+(le script est idempotent : pull + migrate + rebuild + restart, secrets conservés). Ou via l'app : settings/about → « mettre à jour » (backup + tag + commandes).
