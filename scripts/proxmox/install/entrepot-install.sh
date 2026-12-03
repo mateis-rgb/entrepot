@@ -114,6 +114,8 @@ clone_or_pull() { # idempotent ; APP_DIR doit être vide ou déjà un clone
         as_user entrepot git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR" || DIE "git clone a échoué"
     fi
     [ "$IS_ROOT" = true ] && chown -R entrepot:entrepot "$APP_DIR"
+    # nginx (www-data) doit pouvoir traverser APP_DIR : home useradd peut être en 750 sur trixie
+    [ "$IS_ROOT" = true ] && chmod 755 "$APP_DIR"
     R "Dépôt à jour dans $APP_DIR"
 }
 
@@ -237,6 +239,9 @@ EOF
         systemctl start nginx || DIE "nginx ne démarre pas"
     fi
     sleep 1
+    # vérif que www-data peut lire le build (sinon 403) et que nginx sert bien l'app
+    as_user www-data cat "$APP_DIR/frontend/dist/index.html" >/dev/null 2>&1 \
+        || DIE "www-data ne peut pas lire $APP_DIR/frontend/dist (permissions ?) — faire: chmod 755 $APP_DIR"
     curl -fsS http://127.0.0.1/ 2>/dev/null | grep -qi "entrepot" || DIE "nginx ne sert pas l'app (page par défaut ?) — voir /etc/nginx/sites-enabled/"
     R "nginx actif et sert l'app"
 }
